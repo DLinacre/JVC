@@ -32,7 +32,7 @@ jobs:
             name: JVC-Remote-Windows.exe
           - os: macos-latest        # Apple Silicon (M1 and later)
             name: JVC-Remote-Mac-AppleSilicon
-          - os: macos-13            # Intel Macs
+          - os: macos-15-intel      # Intel Macs (last Intel runner GitHub offers)
             name: JVC-Remote-Mac-Intel
           - os: ubuntu-latest
             name: JVC-Remote-Linux-x64
