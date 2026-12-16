@@ -15,6 +15,11 @@
 </head>
 <body>
   <main class="remote" id="remote" aria-label="TV remote control">
+    <div class="install" id="installBar" hidden>
+      <span id="installText">Add this remote to your home screen for a full-screen app.</span>
+      <button type="button" class="btn primary" id="installBtn">Install</button>
+      <button type="button" class="icon-btn" id="installDismiss" aria-label="Dismiss">✕</button>
+    </div>
     <header class="top">
       <div class="brand">
         <div class="brand-name">JVC <span>·</span> Bush <span>·</span> Vestel</div>
@@ -143,6 +148,12 @@
         <h2>Settings</h2>
         <button type="button" class="icon-btn" id="closeSettings" aria-label="Close">✕</button>
       </header>
+
+      <fieldset>
+        <legend>Automatic setup</legend>
+        <label class="check"><input type="checkbox" id="autoSetup" name="autoSetup" /> Find the TV and IR blaster automatically and follow IP changes</label>
+        <p class="hint" id="autoSetupState"></p>
+      </fieldset>
 
       <fieldset>
         <legend>Default transport</legend>

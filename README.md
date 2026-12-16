@@ -21,18 +21,34 @@ its WiFi key code — so IR and WiFi can never disagree.
 └─────────────┘         └────────────────────┘                                                     └──────┘
 ```
 
-## Quick start (2 minutes)
+## Quick start — it sets itself up
 
-```bash
-git clone https://github.com/DLinacre/JVC.git && cd JVC
-npm test          # optional: 40 tests, no dependencies to install
-npm start         # → http://<this machine>:8765
-```
+Run it on anything on your home network that stays on (a Raspberry Pi, NAS, old laptop, your PC, or even an
+Android phone in Termux). Pick one:
 
-Open that URL on your phone (same WiFi), tap **⚙ → Discover**, pick your TV, **Save**. Done — press keys.
-Tap your browser's *Add to Home Screen* for a full-screen, app-style remote (it's a PWA).
+| Where | Command |
+|---|---|
+| **Linux / Raspberry Pi / macOS** — installs as a service that starts on boot | `curl -fsSL https://raw.githubusercontent.com/DLinacre/JVC/main/install.sh \| bash` |
+| **Any machine with Node 18+** — download & run in one go | `npx github:DLinacre/JVC` |
+| **Windows** | download the ZIP from GitHub, unzip, double-click **`start.cmd`** |
+| **Docker** | `docker build -t jvc-remote . && docker run -d --restart unless-stopped --network host -v jvc-remote:/app/data jvc-remote` |
+| **Android (Termux)** | `pkg install nodejs git && termux-wake-lock && npx github:DLinacre/JVC` |
+| From a clone | `npm start` |
 
-No Node? Use Docker: `docker build -t jvc-remote . && docker run -d --network host -v jvc-remote:/app/data jvc-remote`.
+Then open **`http://<that machine>:8765`** on your phone (the terminal prints the exact address, and on a desktop
+it opens the browser for you). From there everything is automatic:
+
+1. **The TV is found by itself.** With the TV switched on, the bridge runs SSDP/DIAL discovery on start, picks
+   the Vestel-family TV it finds, saves it, and the status pill turns green — no IP typing, no settings sheet.
+   If two TVs answer it asks which one; if none answer yet it keeps looking every 30 s.
+2. **It follows the TV.** If the router later gives the TV a new IP, the bridge notices it is unreachable,
+   re-discovers it by its UPnP identity and switches over.
+3. **IR blaster auto-detected.** An ESP blaster flashed with the included firmware announces itself as
+   `jvc-ir.local` and is picked up automatically (Tasmota at `tasmota-ir.local` too).
+4. **One tap to install as an app.** On Android/Chrome/Edge the page shows an **Install** bar (iPhone: Share → *Add to
+   Home Screen*). It opens full-screen from your home screen, works offline for the UI, and reconnects on its own.
+
+Prefer manual control? Untick *Automatic setup* in ⚙ Settings or start with `AUTO_SETUP=0`.
 
 ### Just want the IR codes?
 
@@ -104,7 +120,8 @@ curl localhost:8765/api/status ; curl localhost:8765/api/keys ; curl localhost:8
 ```
 
 Configuration is `config.json` (created by the UI, git-ignored) or environment variables:
-`PORT`, `TV_HOST`, `TV_DIAL_PORT`, `TV_METHOD`, `TV_MAC`, `IR_DRIVER` (`esp|tasmota|lirc`), `IR_HOST`, `TRANSPORT` (`auto|wifi|ir`).
+`PORT`, `TV_HOST`, `TV_DIAL_PORT`, `TV_METHOD`, `TV_MAC`, `IR_DRIVER` (`esp|tasmota|lirc`), `IR_HOST`, `TRANSPORT` (`auto|wifi|ir`), `AUTO_SETUP` (`1|0`), `NO_OPEN=1` (don't open a browser).
+`POST /api/autosetup/run` forces a discovery pass; `/api/status` includes the auto-setup state.
 
 ## How the codes were verified
 
@@ -128,6 +145,8 @@ server.js               start the bridge          lib/server.js   HTTP API + sta
 lib/rc5.js              RC5 encoder: bits, timings, Pronto, LIRC, IRremoteESP8266/Tasmota, toggle tracker
 lib/vestel.js           WiFi: SSDP/DIAL discovery, SmartCenter / vr/remote / TCP 4660, WoL
 lib/ir.js               IR drivers: esp, tasmota, lirc
+lib/autosetup.js        zero-touch: find the TV / blaster, follow IP changes
+install.sh / start.cmd  one-line installer (systemd / launchd service) and Windows launcher
 public/                 the PWA remote (vanilla JS, no build step)
 firmware/esp-ir-blaster ESP8266/ESP32 Arduino sketch
 ir/                     generated: Flipper .ir, LIRC conf, codes.csv / codes.json   (npm run build:ir)
@@ -138,7 +157,7 @@ test/                   node --test suite with a fake TV and fake blasters
 
 | Symptom | Fix |
 |---|---|
-| Discover finds nothing | TV must be fully on; same subnet; some routers block multicast — type the IP manually |
+| "Finding your TV…" never finishes | TV must be fully on (not standby) the first time; phone/bridge on the same WiFi as the TV (not a guest network); some routers block multicast — open ⚙ and type the IP once, it's remembered |
 | `Test WiFi` fails but TV is on | try DIAL port 56791 / Protocol *vr* or *TCP 4660*; check the TV didn't get a new IP |
 | WiFi works, Power doesn't wake it | enable *Network standby* on the TV, or let Auto mode use IR; add MAC for WoL |
 | IR does nothing | LED must face the TV's IR window (bottom bezel); carrier must be **36 kHz** (RC5), not the 38 kHz most NEC blasters default to |

@@ -1,5 +1,5 @@
 /* Offline app shell for the remote UI. API calls always go to the network. */
-const CACHE = 'jvc-remote-v1';
+const CACHE = 'jvc-remote-v2';
 const SHELL = ['/', '/index.html', '/style.css', '/app.js', '/manifest.webmanifest', '/icon.svg', '/icon-maskable.svg'];
 
 self.addEventListener('install', (e) => {

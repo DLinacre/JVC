@@ -177,18 +177,55 @@
     const wifi = $('#pillWifi');
     const ir = $('#pillIr');
     if (!s) return;
-    wifi.dataset.state = !s.wifi.configured ? 'unset' : s.wifi.reachable ? 'ok' : 'down';
-    $('#wifiDetail').textContent = !s.wifi.configured ? 'tap to set up' : `${s.wifi.name || s.wifi.host}${s.wifi.reachable ? '' : ' · offline'}`;
-    ir.dataset.state = !s.ir.configured ? 'unset' : s.ir.reachable ? 'ok' : 'down';
-    $('#irDetail').textContent = !s.ir.configured ? 'Flipper .ir / add blaster' : `${s.ir.driver}${s.ir.host ? ` · ${s.ir.host}` : ''}${s.ir.reachable ? '' : ' · offline'}`;
+    const a = s.autoSetup || {};
+    if (!s.wifi.configured) {
+      wifi.dataset.state = a.tv === 'searching' ? 'searching' : 'unset';
+      $('#wifiDetail').textContent = a.tv === 'searching' ? 'finding your TV…' : a.tv === 'multiple' ? `${a.candidates.length} TVs found · tap to choose` : a.tv === 'not-found' ? 'no TV found yet · tap' : 'tap to set up';
+    } else {
+      wifi.dataset.state = s.wifi.reachable ? 'ok' : 'down';
+      $('#wifiDetail').textContent = `${s.wifi.name || s.wifi.host}${s.wifi.reachable ? '' : ' · offline'}`;
+    }
+    if (!s.ir.configured) {
+      ir.dataset.state = a.ir === 'searching' ? 'searching' : 'unset';
+      $('#irDetail').textContent = a.ir === 'searching' ? 'looking for blaster…' : 'Flipper .ir / add blaster';
+    } else {
+      ir.dataset.state = s.ir.reachable ? 'ok' : 'down';
+      $('#irDetail').textContent = `${s.ir.driver}${s.ir.host ? ` · ${s.ir.host}` : ''}${s.ir.reachable ? '' : ' · offline'}`;
+    }
+    $('#autoSetupState').textContent = a.message ? `${a.message}${a.lastRun ? ` (checked ${new Date(a.lastRun).toLocaleTimeString()})` : ''}` : '';
+  }
+
+  let statusTimer = null;
+  let announcedTv = null;
+  let promptedMultiple = false;
+  function scheduleStatus() {
+    clearTimeout(statusTimer);
+    const s = state.status;
+    const busy = s && (!s.wifi.configured || !s.ir.configured) && s.autoSetup && (s.autoSetup.tv === 'searching' || s.autoSetup.tv === 'idle' || s.autoSetup.ir === 'searching');
+    statusTimer = setTimeout(refreshStatus, busy ? 2000 : 10000);
   }
   async function refreshStatus() {
     try {
+      const prev = state.status;
       state.status = await api('/api/status');
       renderStatus();
+      const s = state.status;
+      // Auto-setup just configured a TV: tell the user and refresh the config in memory.
+      if (s.wifi.configured && (!prev || !prev.wifi.configured || prev.wifi.host !== s.wifi.host) && announcedTv !== s.wifi.host) {
+        announcedTv = s.wifi.host;
+        state.config = await api('/api/config');
+        if (prev) toast(`Connected to ${s.wifi.name || s.wifi.host}`, 'ok');
+        if (dlg.open) fillSettings();
+      }
+      if (!s.wifi.configured && s.autoSetup?.tv === 'multiple' && !promptedMultiple) {
+        promptedMultiple = true;
+        openSettings();
+        showDevices(s.autoSetup.candidates);
+      }
     } catch {
       /* bridge down; leave as is */
     }
+    scheduleStatus();
   }
   $('#pillWifi').addEventListener('click', openSettings);
   $('#pillIr').addEventListener('click', openSettings);
@@ -199,6 +236,7 @@
     const c = state.config;
     if (!c) return;
     $$('input[name="transport"]').forEach((r) => (r.checked = r.value === c.transport));
+    $('#autoSetup').checked = c.autoSetup !== false;
     $('#tvHost').value = c.tv.host || '';
     $('#tvMethod').value = c.tv.method || 'auto';
     $('#tvPort').value = c.tv.dialPort || 56789;
@@ -218,6 +256,7 @@
   function readSettings() {
     return {
       transport: $('input[name="transport"]:checked')?.value || 'auto',
+      autoSetup: $('#autoSetup').checked,
       tv: {
         host: $('#tvHost').value.trim(),
         method: $('#tvMethod').value,
@@ -225,6 +264,7 @@
         mac: $('#tvMac').value.trim(),
         appUrl: state.config?.tv?.appUrl || '',
         name: state.config?.tv?.name || '',
+        udn: state.config?.tv?.udn || '',
       },
       ir: { driver: $('#irDriver').value, host: $('#irHost').value.trim(), lircRemote: state.config?.ir?.lircRemote || 'vestel_rc5' },
     };
@@ -237,9 +277,10 @@
     if (state.config && body.tv.host !== state.config.tv.host && !extraTv.appUrl) {
       body.tv.appUrl = '';
       body.tv.name = '';
+      body.tv.udn = '';
     }
     const saved = await api('/api/config', { method: 'PUT', body });
-    state.config = { transport: saved.transport, tv: saved.tv, ir: saved.ir };
+    state.config = { transport: saved.transport, tv: saved.tv, ir: saved.ir, autoSetup: saved.autoSetup };
     renderTransport();
     await refreshStatus();
     return saved;
@@ -260,6 +301,43 @@
     }
   });
 
+  function showDevices(devices) {
+    const list = $('#devices');
+    list.hidden = false;
+    list.innerHTML = '';
+    if (!devices.length) {
+      list.innerHTML = '<div class="hint">No DIAL/Smart Center TVs answered. Make sure the TV is on (not standby), on the same WiFi, and type its IP from Settings → Network on the TV.</div>';
+      return;
+    }
+    for (const d of devices) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'device';
+      const name = d.friendlyName || d.modelName || 'DIAL device';
+      b.innerHTML = `<b></b><small></small>`;
+      b.querySelector('b').textContent = name;
+      b.querySelector('small').textContent = `${[d.manufacturer, d.modelName].filter(Boolean).join(' · ')}${d.appUrl ? ` · ${d.appUrl}` : ''} · ${d.host}`;
+      b.addEventListener('click', async () => {
+        $('#tvHost').value = d.host;
+        if (d.appUrl) {
+          try {
+            $('#tvPort').value = new URL(d.appUrl).port || 56789;
+          } catch {
+            /* keep */
+          }
+        }
+        try {
+          await saveSettings({ appUrl: d.appUrl || '', name, udn: d.udn || '' });
+          toast(`Using ${name} (${d.host})`, 'ok');
+          list.hidden = true;
+        } catch (err) {
+          toast(err.message, 'error');
+        }
+      });
+      list.appendChild(b);
+    }
+  }
+
   $('#discoverBtn').addEventListener('click', async () => {
     const btn = $('#discoverBtn');
     const list = $('#devices');
@@ -269,38 +347,7 @@
     list.innerHTML = '<div class="hint">Looking for TVs on your network (about 3 s)…</div>';
     try {
       const { devices } = await api('/api/discover', { method: 'POST', body: { timeoutMs: 3500 } });
-      list.innerHTML = '';
-      if (!devices.length) {
-        list.innerHTML = '<div class="hint">No DIAL/Smart Center TVs answered. Make sure the TV is on (not standby), on the same WiFi, and type its IP from Settings → Network on the TV.</div>';
-        return;
-      }
-      for (const d of devices) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'device';
-        const name = d.friendlyName || d.modelName || 'DIAL device';
-        b.innerHTML = `<b></b><small></small>`;
-        b.querySelector('b').textContent = name;
-        b.querySelector('small').textContent = `${[d.manufacturer, d.modelName].filter(Boolean).join(' · ')}${d.appUrl ? ` · ${d.appUrl}` : ''} · ${d.host}`;
-        b.addEventListener('click', async () => {
-          $('#tvHost').value = d.host;
-          if (d.appUrl) {
-            try {
-              $('#tvPort').value = new URL(d.appUrl).port || 56789;
-            } catch {
-              /* keep */
-            }
-          }
-          try {
-            await saveSettings({ appUrl: d.appUrl || '', name: name });
-            toast(`Using ${name} (${d.host})`, 'ok');
-            list.hidden = true;
-          } catch (err) {
-            toast(err.message, 'error');
-          }
-        });
-        list.appendChild(b);
-      }
+      showDevices(devices);
     } catch (err) {
       list.innerHTML = '';
       toast(err.message, 'error');
@@ -308,6 +355,43 @@
       btn.disabled = false;
       btn.textContent = 'Discover';
     }
+  });
+
+  // ---------- install as an app ----------
+  let deferredInstall = null;
+  const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  function showInstallBar() {
+    if (isStandalone() || localStorage.getItem('installDismissed')) return;
+    const bar = $('#installBar');
+    if (deferredInstall) {
+      $('#installText').textContent = 'Install this remote as an app on your home screen.';
+      $('#installBtn').hidden = false;
+    } else if (isIos()) {
+      $('#installText').textContent = 'Add to Home Screen: tap Share (the box with an arrow) → "Add to Home Screen".';
+      $('#installBtn').hidden = true;
+    } else return;
+    bar.hidden = false;
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    showInstallBar();
+  });
+  window.addEventListener('appinstalled', () => {
+    $('#installBar').hidden = true;
+    toast('Installed - open it from your home screen', 'ok');
+  });
+  $('#installBtn').addEventListener('click', async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    const { outcome } = await deferredInstall.userChoice.catch(() => ({ outcome: 'dismissed' }));
+    deferredInstall = null;
+    if (outcome !== 'accepted') $('#installBar').hidden = true;
+  });
+  $('#installDismiss').addEventListener('click', () => {
+    localStorage.setItem('installDismissed', '1');
+    $('#installBar').hidden = true;
   });
 
   async function testTransport(transport) {
@@ -358,13 +442,25 @@
       state.config = config;
       renderMoreKeys();
       renderTransport();
+      if (config.tv.host) announcedTv = config.tv.host;
       await refreshStatus();
-      setInterval(refreshStatus, 10000);
       document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && refreshStatus());
       if (!config.tv.host && !config.ir.driver) {
-        toast('Welcome! Set your TV IP (or tap Discover) in settings.', '');
-        setTimeout(openSettings, 600);
+        if (config.autoSetup === false) {
+          setTimeout(openSettings, 600);
+        } else {
+          toast('Finding your TV… make sure it is switched on.', '');
+          // Give auto-setup a fair chance; only then fall back to the settings sheet.
+          setTimeout(() => {
+            const s = state.status;
+            if (s && !s.wifi.configured && !s.ir.configured && s.autoSetup?.tv !== 'searching' && !dlg.open) {
+              toast('Could not find the TV by itself - enter its IP address.', 'error');
+              openSettings();
+            }
+          }, 20000);
+        }
       }
+      setTimeout(showInstallBar, 1500);
     } catch (e) {
       toast(`Cannot reach the bridge: ${e.message}`, 'error');
     }

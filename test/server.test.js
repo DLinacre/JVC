@@ -27,6 +27,7 @@ async function startBridge({ tv, blaster, transport = 'auto', tvOpts = {}, irDri
     createTv: (t) => (t.host ? new VestelTV({ host: t.host, dialPort: t.dialPort, appUrl: t.appUrl || null, method: t.method, tcpPort: tv?.tcpPort || 1, timeoutMs: 600 }) : null),
     createIr: (i, m) => (i.driver ? new IrBlaster({ driver: i.driver, host: i.host, address: m.address, map: m, timeoutMs: 600 }) : null),
     discover: async () => (discoverable ? [{ host: discoverable.host, appUrl: discoverable.appUrl, friendlyName: 'Fake JVC', manufacturer: 'VESTEL', modelName: 'MB181' }] : []),
+    autoSetup: false, // exercised separately in autosetup.test.js
   });
   const addr = await bridge.listen(0, '127.0.0.1');
   const base = `http://127.0.0.1:${addr.port}`;
@@ -112,6 +113,8 @@ test('WiFi: key by id / rc5 / code all reach the TV with the right Smart Center 
 
     const st = await b.call('/api/status');
     assert.equal(st.json.wifi.reachable, true);
+    assert.equal(st.json.autoSetup.tv, 'off');
+    assert.equal((await b.post('/api/autosetup/run', {})).status, 409);
     assert.equal(st.json.wifi.method, 'smartcenter');
     const info = await b.call('/api/tv/info');
     assert.equal(info.json.friendlyName, 'JVC LT-43CF890');
