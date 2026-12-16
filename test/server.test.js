@@ -217,3 +217,34 @@ test('config validation + env overrides', () => {
   assert.equal(cfg.ir.driver, 'tasmota');
   assert.equal(cfg.port, 9000);
 });
+
+test('connect helpers: /api/info lists LAN URLs, /qr.svg is a real QR of that URL, help page is served', async () => {
+  const b = await startBridge({});
+  try {
+    const info = await b.call('/api/info');
+    assert.equal(info.status, 200);
+    assert.ok(Array.isArray(info.json.urls));
+    for (const u of info.json.urls) assert.match(u, /^http:\/\/\d+\.\d+\.\d+\.\d+:\d+$/);
+    assert.equal(info.json.port, Number(new URL(b.base).port));
+
+    const svg = await b.call('/qr.svg?u=http://192.168.1.23:8765');
+    assert.equal(svg.status, 200);
+    assert.match(svg.headers.get('content-type'), /image\/svg\+xml/);
+    const { encode } = require('../lib/qr');
+    const expected = encode('http://192.168.1.23:8765');
+    assert.match(svg.text, new RegExp(`viewBox="0 0 ${(expected.size + 6) * 8} ${(expected.size + 6) * 8}"`));
+    assert.equal((svg.text.match(/M\d+ \d+h8v8h-8z/g) || []).length, Array.from(expected.modules).filter(Boolean).length, "one path square per dark module");
+
+    assert.equal((await b.call('/qr.svg?u=javascript:alert(1)')).status, 400);
+    assert.equal((await b.call('/qr.svg?u=http://' + 'a'.repeat(300))).status, 400);
+
+    const help = await b.call('/help.html');
+    assert.equal(help.status, 200);
+    assert.match(help.text, /Find my TV again/);
+    const html = (await b.call('/')).text;
+    assert.match(html, /help\.html/);
+    assert.match(html, /id="qrImg"/);
+  } finally {
+    await b.close();
+  }
+});

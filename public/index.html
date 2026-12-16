@@ -23,7 +23,7 @@
     <header class="top">
       <div class="brand">
         <div class="brand-name">JVC <span>·</span> Bush <span>·</span> Vestel</div>
-        <div class="brand-sub">UK Smart TV &amp; Freeview Play · RC5</div>
+        <div class="brand-sub">UK Smart TV &amp; Freeview Play</div>
       </div>
       <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings" title="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.9 7.9 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3H9l-.3 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.9 7.9 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L9 21h6l.3-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg>
@@ -32,15 +32,15 @@
 
     <section class="status" id="status" aria-live="polite">
       <button type="button" class="pill" id="pillWifi" data-kind="wifi" title="WiFi link to the TV">
-        <span class="dot"></span><span class="pill-label">WiFi</span><span class="pill-detail" id="wifiDetail">not set</span>
+        <span class="dot"></span><span class="pill-label">WiFi</span><span class="pill-detail" id="wifiDetail">looking…</span>
       </button>
       <button type="button" class="pill" id="pillIr" data-kind="ir" title="Infrared blaster">
-        <span class="dot"></span><span class="pill-label">IR</span><span class="pill-detail" id="irDetail">not set</span>
+        <span class="dot"></span><span class="pill-label">Infrared</span><span class="pill-detail" id="irDetail">looking…</span>
       </button>
     </section>
 
     <section class="transport" role="radiogroup" aria-label="Send keys over">
-      <button type="button" class="seg" data-transport="auto" aria-checked="true" role="radio">Auto</button>
+      <button type="button" class="seg" data-transport="auto" aria-checked="true" role="radio">Automatic</button>
       <button type="button" class="seg" data-transport="wifi" aria-checked="false" role="radio">WiFi</button>
       <button type="button" class="seg" data-transport="ir" aria-checked="false" role="radio">Infrared</button>
     </section>
@@ -136,7 +136,7 @@
     </details>
 
     <footer class="foot">
-      <span id="footNote">Hold VOL / P / arrows to auto-repeat · keyboard works on desktop</span>
+      <span id="footNote">Hold VOL / P / arrows to repeat · <a href="/help.html">Help</a></span>
     </footer>
   </main>
 
@@ -150,68 +150,91 @@
       </header>
 
       <fieldset>
-        <legend>Automatic setup</legend>
-        <label class="check"><input type="checkbox" id="autoSetup" name="autoSetup" /> Find the TV and IR blaster automatically and follow IP changes</label>
-        <p class="hint" id="autoSetupState"></p>
-      </fieldset>
-
-      <fieldset>
-        <legend>Default transport</legend>
-        <div class="radio-row">
-          <label><input type="radio" name="transport" value="auto" /> Auto <small>WiFi, fall back to IR</small></label>
-          <label><input type="radio" name="transport" value="wifi" /> WiFi only</label>
-          <label><input type="radio" name="transport" value="ir" /> Infrared only</label>
-        </div>
-      </fieldset>
-
-      <fieldset>
-        <legend>WiFi · TV on your network</legend>
-        <div class="field-row">
-          <label for="tvHost">TV IP address</label>
-          <input id="tvHost" name="tvHost" type="text" inputmode="decimal" placeholder="192.168.1.20" autocomplete="off" />
-          <button type="button" class="btn" id="discoverBtn">Discover</button>
+        <legend>Your TV</legend>
+        <p class="hint big" id="autoSetupState">Looking for your TV…</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="rescanBtn">Find my TV again</button>
+          <button type="button" class="btn ghost" id="testWifi">Test (mutes twice)</button>
         </div>
         <div class="devices" id="devices" hidden></div>
-        <div class="field-row">
-          <label for="tvMethod">Protocol</label>
-          <select id="tvMethod" name="tvMethod">
-            <option value="auto">Auto-detect (recommended)</option>
-            <option value="smartcenter">Smart Center · /apps/SmartCenter (2018+)</option>
-            <option value="vr">Virtual remote · /apps/vr/remote (2015–18)</option>
-            <option value="tcp4660">TCP port 4660 (older sets)</option>
-          </select>
-        </div>
-        <div class="field-row">
-          <label for="tvPort">DIAL port</label>
-          <input id="tvPort" name="tvPort" type="number" min="1" max="65535" value="56789" />
-        </div>
-        <div class="field-row">
-          <label for="tvMac">MAC (optional, Wake-on-LAN)</label>
-          <input id="tvMac" name="tvMac" type="text" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" />
-        </div>
-        <p class="hint">Enable <b>Settings → System → More → Network standby / Wake on WLAN</b> on the TV if you want WiFi power-on. Otherwise Auto mode uses the IR blaster for power.</p>
+        <label class="check"><input type="checkbox" id="autoSetup" name="autoSetup" /> Keep finding the TV automatically (recommended)</label>
       </fieldset>
 
       <fieldset>
-        <legend>Infrared · blaster</legend>
-        <div class="field-row">
-          <label for="irDriver">Blaster type</label>
-          <select id="irDriver" name="irDriver">
-            <option value="">None (use the Flipper Zero .ir file)</option>
-            <option value="esp">ESP8266 / ESP32 (firmware in this repo)</option>
-            <option value="tasmota">Tasmota IR</option>
-            <option value="lirc">LIRC on this machine</option>
-          </select>
-        </div>
-        <div class="field-row" id="irHostRow">
-          <label for="irHost">Blaster IP / hostname</label>
-          <input id="irHost" name="irHost" type="text" placeholder="jvc-ir.local" autocomplete="off" />
+        <legend>Use this remote on another phone</legend>
+        <div class="qr-row">
+          <img id="qrImg" alt="QR code to open this remote" width="132" height="132" hidden />
+          <div>
+            <p class="hint">Point the other phone's camera at this code (same WiFi), then tap <b>Install</b>.</p>
+            <p class="hint">Or type: <code id="qrUrl">…</code></p>
+          </div>
         </div>
       </fieldset>
 
+      <fieldset>
+        <legend>Help</legend>
+        <p class="hint">Not working? Read the <a href="/help.html" target="_blank" rel="noopener">step-by-step help page</a>. The most common fix is: switch the TV fully on with its own remote, and make sure the phone is on the same WiFi as the TV.</p>
+      </fieldset>
+
+      <details class="advanced" id="advanced">
+        <summary>Advanced (only if you know what these mean)</summary>
+
+        <fieldset>
+          <legend>How to send keys</legend>
+          <div class="radio-row">
+            <label><input type="radio" name="transport" value="auto" /> Automatic <small>WiFi, infrared as backup</small></label>
+            <label><input type="radio" name="transport" value="wifi" /> WiFi only</label>
+            <label><input type="radio" name="transport" value="ir" /> Infrared only</label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>WiFi · TV on your network</legend>
+          <div class="field-row">
+            <label for="tvHost">TV IP address</label>
+            <input id="tvHost" name="tvHost" type="text" inputmode="decimal" placeholder="192.168.1.20" autocomplete="off" />
+            <button type="button" class="btn" id="discoverBtn">Discover</button>
+          </div>
+          <div class="field-row">
+            <label for="tvMethod">Protocol</label>
+            <select id="tvMethod" name="tvMethod">
+              <option value="auto">Auto-detect (recommended)</option>
+              <option value="smartcenter">Smart Center · /apps/SmartCenter (2018+)</option>
+              <option value="vr">Virtual remote · /apps/vr/remote (2015–18)</option>
+              <option value="tcp4660">TCP port 4660 (older sets)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="tvPort">DIAL port</label>
+            <input id="tvPort" name="tvPort" type="number" min="1" max="65535" value="56789" />
+          </div>
+          <div class="field-row">
+            <label for="tvMac">MAC (optional, Wake-on-LAN)</label>
+            <input id="tvMac" name="tvMac" type="text" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" />
+          </div>
+          <p class="hint">For WiFi power-on, enable <b>Settings → System → More → Network standby / Wake on WLAN</b> on the TV. Otherwise the infrared blaster is used for power.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Infrared · blaster</legend>
+          <div class="field-row">
+            <label for="irDriver">Blaster type</label>
+            <select id="irDriver" name="irDriver">
+              <option value="">None</option>
+              <option value="esp">ESP8266 / ESP32 (firmware in this repo)</option>
+              <option value="tasmota">Tasmota IR</option>
+              <option value="lirc">LIRC on this machine</option>
+            </select>
+          </div>
+          <div class="field-row" id="irHostRow">
+            <label for="irHost">Blaster IP / hostname</label>
+            <input id="irHost" name="irHost" type="text" placeholder="jvc-ir.local" autocomplete="off" />
+          </div>
+          <button type="button" class="btn ghost" id="testIr">Test infrared (mutes twice)</button>
+        </fieldset>
+      </details>
+
       <footer class="sheet-foot">
-        <button type="button" class="btn ghost" id="testWifi">Test WiFi (Mute ×2)</button>
-        <button type="button" class="btn ghost" id="testIr">Test IR (Mute ×2)</button>
         <button type="submit" class="btn primary" id="saveSettings">Save</button>
       </footer>
     </form>

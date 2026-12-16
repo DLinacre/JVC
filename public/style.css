@@ -160,3 +160,15 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .check input { margin-top: 3px; }
 .pill[data-state="searching"] .dot { background: var(--accent); animation: pulse 1.2s ease-in-out infinite; }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(79,140,255,.6); } 50% { box-shadow: 0 0 0 6px rgba(79,140,255,0); } }
+
+/* plain-language settings */
+.hint.big { font-size: 14px; color: var(--text); }
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.qr-row { display: flex; gap: 14px; align-items: center; }
+.qr-row img { background: #fff; border-radius: 10px; padding: 4px; flex: 0 0 auto; }
+.qr-row code { font-size: 13px; color: var(--text); word-break: break-all; }
+.advanced { border: 1px dashed #2b3449; border-radius: 12px; padding: 0 10px; }
+.advanced summary { cursor: pointer; padding: 11px 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.advanced[open] summary { margin-bottom: 10px; }
+.advanced fieldset { margin-bottom: 12px; }
+.hint a, .foot a { color: var(--accent, #7cc4ff); }

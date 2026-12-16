@@ -21,34 +21,75 @@ its WiFi key code — so IR and WiFi can never disagree.
 └─────────────┘         └────────────────────┘                                                     └──────┘
 ```
 
-## Quick start — it sets itself up
+## Quick start — no technical knowledge needed
 
-Run it on anything on your home network that stays on (a Raspberry Pi, NAS, old laptop, your PC, or even an
-Android phone in Termux). Pick one:
+Run it on any computer in the house that stays on and is on the same WiFi as the TV (laptop, desktop,
+Raspberry Pi, NAS).
+
+### Easiest: download one file and double-click it
+
+Download page: **[site/index.html](site/index.html)** (or go straight to the
+**[latest release](https://github.com/DLinacre/JVC/releases/latest)**).
+
+| Your computer | File |
+|---|---|
+| Windows 10 / 11 | `JVC-Remote-Windows.exe.zip` |
+| Mac with Apple chip (M1–M4) | `JVC-Remote-Mac-AppleSilicon.zip` |
+| Mac with Intel chip | `JVC-Remote-Mac-Intel.zip` |
+| Raspberry Pi 4 / 5 (64-bit OS) | `JVC-Remote-RaspberryPi-arm64.zip` |
+| Linux PC | `JVC-Remote-Linux-x64.zip` |
+
+Unzip, double-click **JVC-Remote**, switch the TV on. A window opens showing a **square code** — point your
+phone's camera at it and tap **Install**. That is the whole setup:
+
+1. **The TV is found by itself.** The program runs SSDP/DIAL discovery, picks the Vestel-family TV it finds,
+   saves it, and the status pill turns green. If two TVs answer it asks which one; if none answer yet it keeps
+   looking every minute and tells you in plain words what to check.
+2. **It follows the TV.** If the router later gives the TV a new address, the program re-discovers it by its
+   UPnP identity and switches over.
+3. **The infrared blaster is found too** — an ESP flashed with the included firmware announces itself as
+   `jvc-ir.local` (Tasmota at `tasmota-ir.local`).
+4. **Install on the phone with one tap.** The page shows an **Install** bar (iPhone: Share → *Add to Home
+   Screen*). Any other phone: *Settings → Use this remote on another phone* shows the code again.
+
+Nothing to install first: the file contains everything, including its own copy of Node.js (that is why it is
+~100 MB). First launch: Windows → *More info → Run anyway*, then *Allow* on the firewall prompt; Mac →
+right-click → *Open*. Settings are kept in your user folder (`%APPDATA%\JVC Remote`,
+`~/Library/Application Support/JVC Remote`, `~/.config/jvc-remote`).
+
+There is a **[Help page](public/help.html)** inside the remote (*Settings → Help*) written for people who have
+never used a terminal.
+
+<a id="start-automatically"></a>
+**Start automatically with the computer:** Windows — right-click `JVC-Remote` → *Create shortcut*, press
+<kbd>Win</kbd>+<kbd>R</kbd>, type `shell:startup`, Enter, drag the shortcut in. Mac — *System Settings → General
+→ Login Items → +*. Linux / Pi — use the installer below.
+
+### Other ways to run it
 
 | Where | Command |
 |---|---|
 | **Linux / Raspberry Pi / macOS** — installs as a service that starts on boot | `curl -fsSL https://raw.githubusercontent.com/DLinacre/JVC/main/install.sh \| bash` |
 | **Any machine with Node 18+** — download & run in one go | `npx github:DLinacre/JVC` |
-| **Windows** | download the ZIP from GitHub, unzip, double-click **`start.cmd`** |
+| **Windows with Node** | download the ZIP from GitHub, unzip, double-click **`start.cmd`** |
 | **Docker** | `docker build -t jvc-remote . && docker run -d --restart unless-stopped --network host -v jvc-remote:/app/data jvc-remote` |
 | **Android (Termux)** | `pkg install nodejs git && termux-wake-lock && npx github:DLinacre/JVC` |
 | From a clone | `npm start` |
 
-Then open **`http://<that machine>:8765`** on your phone (the terminal prints the exact address, and on a desktop
-it opens the browser for you). From there everything is automatic:
+The terminal prints the phone address and the same square code; on a desktop it also opens the browser.
+Prefer manual control? Untick *Keep finding the TV automatically* in ⚙ Settings or start with `AUTO_SETUP=0`.
+The technical fields (IP, protocol, DIAL port, blaster type) live under **Settings → Advanced**.
 
-1. **The TV is found by itself.** With the TV switched on, the bridge runs SSDP/DIAL discovery on start, picks
-   the Vestel-family TV it finds, saves it, and the status pill turns green — no IP typing, no settings sheet.
-   If two TVs answer it asks which one; if none answer yet it keeps looking every 30 s.
-2. **It follows the TV.** If the router later gives the TV a new IP, the bridge notices it is unreachable,
-   re-discovers it by its UPnP identity and switches over.
-3. **IR blaster auto-detected.** An ESP blaster flashed with the included firmware announces itself as
-   `jvc-ir.local` and is picked up automatically (Tasmota at `tasmota-ir.local` too).
-4. **One tap to install as an app.** On Android/Chrome/Edge the page shows an **Install** bar (iPhone: Share → *Add to
-   Home Screen*). It opens full-screen from your home screen, works offline for the UI, and reconnects on its own.
+### Building the executables yourself
 
-Prefer manual control? Untick *Automatic setup* in ⚙ Settings or start with `AUTO_SETUP=0`.
+```
+npm install          # esbuild + postject (build-time only; the app itself has zero dependencies)
+npm run build:exe    # -> dist/JVC-Remote-<OS>-<arch>  (Node 20.12+ / 22, builds for the OS you run it on)
+./scripts/smoke.sh dist/JVC-Remote-Linux-x64
+```
+
+`.github/workflows/release.yml` builds all five on GitHub's Windows / macOS / Linux / ARM runners, smoke-tests
+each one, and attaches them to the release when you push a tag like `v1.0.0` (or run it from the Actions tab).
 
 ### Just want the IR codes?
 
@@ -60,13 +101,13 @@ Prefer manual control? Untick *Automatic setup* in ⚙ Settings or start with `A
 ## WiFi setup
 
 1. TV must be **on** (not standby) and on the same network the first time.
-2. In the remote: **⚙ → Discover**. The bridge sends an SSDP search for `urn:dial-multiscreen-org:service:dial:1`,
+2. Normally automatic. By hand: **⚙ → Advanced → Discover**. The bridge sends an SSDP search for `urn:dial-multiscreen-org:service:dial:1`,
    reads the TV's `dd.xml` and learns its *Application-URL* (normally `http://<tv>:56789/apps/`). Pick the TV.
 3. Leave **Protocol** on *Auto-detect*. The bridge tries, in order, and then remembers what worked:
    * `POST /apps/SmartCenter` — 2018+ sets
    * `POST /apps/vr/remote` — ~2015–2018 sets
    * raw `1012\n` to **TCP 4660** — older Vestel/Toshiba sets
-4. Tap **Test WiFi (Mute ×2)** — the TV should mute and un-mute.
+4. Tap **Test (mutes twice)** — the TV should mute and un-mute.
 
 If Discover finds nothing, type the IP from the TV's *Settings → Network → Network status* and Save.
 Some older firmwares put the DIAL server on **56791**; change *DIAL port* if `Test WiFi` fails.
@@ -121,7 +162,9 @@ curl localhost:8765/api/status ; curl localhost:8765/api/keys ; curl localhost:8
 
 Configuration is `config.json` (created by the UI, git-ignored) or environment variables:
 `PORT`, `TV_HOST`, `TV_DIAL_PORT`, `TV_METHOD`, `TV_MAC`, `IR_DRIVER` (`esp|tasmota|lirc`), `IR_HOST`, `TRANSPORT` (`auto|wifi|ir`), `AUTO_SETUP` (`1|0`), `NO_OPEN=1` (don't open a browser).
-`POST /api/autosetup/run` forces a discovery pass; `/api/status` includes the auto-setup state.
+`POST /api/autosetup/run` forces a discovery pass; `/api/status` includes the auto-setup state; `/api/info` lists the LAN
+URLs and `/qr.svg?u=<url>` renders a QR code for them (zero-dependency encoder in `lib/qr.js`, verified against two
+reference implementations).
 
 ## How the codes were verified
 

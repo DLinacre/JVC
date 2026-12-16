@@ -187,12 +187,21 @@
     }
     if (!s.ir.configured) {
       ir.dataset.state = a.ir === 'searching' ? 'searching' : 'unset';
-      $('#irDetail').textContent = a.ir === 'searching' ? 'looking for blaster…' : 'Flipper .ir / add blaster';
+      $('#irDetail').textContent = a.ir === 'searching' ? 'looking for blaster…' : 'none (optional)';
     } else {
       ir.dataset.state = s.ir.reachable ? 'ok' : 'down';
       $('#irDetail').textContent = `${s.ir.driver}${s.ir.host ? ` · ${s.ir.host}` : ''}${s.ir.reachable ? '' : ' · offline'}`;
     }
-    $('#autoSetupState').textContent = a.message ? `${a.message}${a.lastRun ? ` (checked ${new Date(a.lastRun).toLocaleTimeString()})` : ''}` : '';
+    const friendly = {
+      configured: s.wifi.configured ? `Connected to ${s.wifi.name || s.wifi.host} over WiFi.` : '',
+      searching: 'Looking for your TV… switch it on if it is off.',
+      idle: 'Looking for your TV…',
+      multiple: 'More than one TV answered - pick yours below.',
+      'not-found': 'No TV found yet. Switch it on (not standby) and make sure it is on the same WiFi. It is checked again every minute.',
+      off: 'Automatic finding is switched off. Enter the TV address under Advanced.',
+    };
+    const irNote = s.ir.configured ? ` Infrared blaster: ${s.ir.host || s.ir.driver}.` : '';
+    $('#autoSetupState').textContent = (friendly[a.tv] || a.message || '') + irNote;
   }
 
   let statusTimer = null;
@@ -245,12 +254,50 @@
     $('#irHost').value = c.ir.host || '';
     $('#irHostRow').hidden = !c.ir.driver || c.ir.driver === 'lirc';
   }
-  function openSettings() {
+  function openSettings(advanced = false) {
     fillSettings();
+    fillQr();
+    if (advanced) $('#advanced').open = true;
     if (!dlg.open) dlg.showModal();
   }
   $('#settingsBtn').addEventListener('click', openSettings);
   $('#closeSettings').addEventListener('click', () => dlg.close());
+  $('#rescanBtn').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.textContent = 'Looking…';
+    try {
+      await api('/api/autosetup/run', { method: 'POST' });
+      await refreshStatus();
+      const a = state.status?.autoSetup;
+      if (state.status?.wifi.configured) toast(`Found ${state.status.wifi.name || state.status.wifi.host}`, 'ok');
+      else if (a?.tv === 'multiple') showDevices(a.candidates);
+      else toast('No TV answered. Is it switched on and on the same WiFi?', 'error');
+    } catch (err) {
+      toast(err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Find my TV again';
+    }
+  });
+
+  // "Use on another phone" QR: ask the bridge for its LAN address (the phone may be on a different one).
+  let qrLoaded = false;
+  async function fillQr() {
+    if (qrLoaded) return;
+    try {
+      const info = await api('/api/info');
+      const pageUrl = `${location.protocol}//${location.host}`;
+      const url = /^(localhost|127\.)/.test(location.hostname) ? info.urls[0] || pageUrl : pageUrl;
+      $('#qrUrl').textContent = url;
+      const img = $('#qrImg');
+      img.src = `/qr.svg?u=${encodeURIComponent(url)}`;
+      img.hidden = false;
+      qrLoaded = true;
+    } catch {
+      $('#qrUrl').textContent = `${location.protocol}//${location.host}`;
+    }
+  }
   $('#irDriver').addEventListener('change', (e) => ($('#irHostRow').hidden = !e.target.value || e.target.value === 'lirc'));
 
   function readSettings() {
@@ -454,7 +501,7 @@
           setTimeout(() => {
             const s = state.status;
             if (s && !s.wifi.configured && !s.ir.configured && s.autoSetup?.tv !== 'searching' && !dlg.open) {
-              toast('Could not find the TV by itself - enter its IP address.', 'error');
+              toast('Could not find the TV yet. Is it switched on and on the same WiFi?', 'error');
               openSettings();
             }
           }, 20000);

@@ -1,17 +1,54 @@
 {
   "name": "jvc-vestel-remote",
   "version": "1.0.0",
-  "description": "WiFi + infrared remote control for UK Vestel-platform smart TVs (JVC, Bush, Toshiba, Hitachi, Polaroid…): 47-key RC5 map, Vestel Smart Center bridge, PWA remote, Flipper Zero / LIRC / Tasmota / ESP IR files.",
+  "description": "WiFi + infrared remote control for UK Vestel-platform smart TVs (JVC, Bush, Toshiba, Hitachi, Polaroid\u2026): 47-key RC5 map, Vestel Smart Center bridge, PWA remote, Flipper Zero / LIRC / Tasmota / ESP IR files.",
   "license": "MIT",
   "private": true,
   "main": "lib/server.js",
-  "bin": { "jvc-remote": "server.js" },
-  "engines": { "node": ">=18" },
+  "bin": {
+    "jvc-remote": "server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "node server.js",
     "test": "node --test \"test/*.test.js\"",
     "build:ir": "node scripts/build-ir-files.js",
-    "check": "npm run build:ir && npm test"
+    "check": "npm run build:ir && npm test",
+    "build:exe": "node scripts/build-exe.js"
   },
-  "keywords": ["vestel", "jvc", "bush", "toshiba", "hitachi", "rc5", "infrared", "smart-center", "dial", "remote-control", "flipper-zero", "lirc", "tasmota", "esp8266"]
+  "keywords": [
+    "vestel",
+    "jvc",
+    "bush",
+    "toshiba",
+    "hitachi",
+    "rc5",
+    "infrared",
+    "smart-center",
+    "dial",
+    "remote-control",
+    "flipper-zero",
+    "lirc",
+    "tasmota",
+    "esp8266"
+  ],
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6"
+  },
+  "files": [
+    "server.js",
+    "lib",
+    "public",
+    "remote-map.json",
+    "ir",
+    "scripts",
+    "firmware",
+    "docs",
+    "install.sh",
+    "start.cmd",
+    "README.md"
+  ]
 }
