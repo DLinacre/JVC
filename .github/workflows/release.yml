@@ -1,10 +1,13 @@
-# Builds the double-click executables (no Node.js needed by the user) and attaches them to a GitHub
-# Release. Runs on every version tag (v1.2.3) and can be started by hand from the Actions tab.
-name: Release executables
+# Builds the double-click executables (no Node.js needed by the user) on every push (artifacts on the
+# workflow run, kept 90 days) and attaches them to a GitHub Release on every version tag (v1.2.3).
+# Can also be started by hand from the Actions tab.
+name: Build executables
 
 on:
   push:
+    branches: ['**']
     tags: ['v*']
+  pull_request:
   workflow_dispatch:
 
 permissions:
