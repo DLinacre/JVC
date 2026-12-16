@@ -1,0 +1,87 @@
+{
+  "$schema": "./schema/remote-map.schema.json",
+  "name": "UK Smart TV & Freeview Play (JVC / Bush / Vestel)",
+  "description": "47-key RC5 universal map for Vestel-platform UK smart TVs sold as JVC, Bush, Toshiba, Hitachi, Polaroid, Finlux, Digihome, Luxor, Techwood, Celcus, Logik, Sharp (UK Vestel models) and others. The same table drives both transports: infrared (RC5 @ 36 kHz, address 0x01) and WiFi (Vestel Smart Center key code = 1000 + RC5 command).",
+  "ir": {
+    "protocol": "RC5",
+    "carrierHz": 36000,
+    "address": 1,
+    "flipperProtocol": "RC5",
+    "notes": "RC5: 14-bit Manchester frame (2 start bits, toggle bit, 5-bit address, 6-bit command). The toggle bit must flip on every *new* key press and stay constant for auto-repeat while a key is held."
+  },
+  "wifi": {
+    "protocolFamily": "Vestel Smart Center / DIAL virtual remote",
+    "discovery": { "ssdpSearchTarget": "urn:dial-multiscreen-org:service:dial:1", "defaultDialPort": 56789, "ddXmlPorts": [56790, 56789, 56791, 8080] },
+    "methods": [
+      { "id": "smartcenter", "transport": "http", "path": "/apps/SmartCenter", "body": "<?xml version=\"1.0\" ?><remote><key code=\"{code}\"/></remote>", "note": "Vestel models from ~2018 onwards" },
+      { "id": "vr", "transport": "http", "path": "/apps/vr/remote", "body": "<?xml version=\"1.0\" ?><remote><key code=\"{code}\"/></remote>", "note": "Vestel models ~2015-2018" },
+      { "id": "tcp4660", "transport": "tcp", "port": 4660, "body": "{code}\n", "note": "Older Vestel/Toshiba sets" }
+    ],
+    "keyCodeRule": "1000 + rc5Command",
+    "notes": "Key code rule verified key-for-key against three independent Vestel Smart Center implementations (pyvesteltv, VestelSmartTVRemoteController, node-red-contrib-vestel-tv). Where a Vestel table publishes a *different* code for the same function it is listed in wifiAlt."
+  },
+  "keys": [
+    { "id": "power",        "name": "Power",          "rc5": 12, "group": "system",     "flipper": "Power",         "lirc": "KEY_POWER" },
+    { "id": "mute",         "name": "Mute",           "rc5": 13, "group": "system",     "flipper": "Mute",          "lirc": "KEY_MUTE" },
+    { "id": "source",       "name": "Source",         "rc5": 56, "group": "system",     "flipper": "Input",         "lirc": "KEY_VIDEO" },
+    { "id": "tv",           "name": "TV",             "rc5": 38, "group": "system",     "flipper": "TV",            "lirc": "KEY_TV" },
+
+    { "id": "vol_up",       "name": "Volume +",       "rc5": 16, "group": "volume",     "flipper": "Vol_up",        "lirc": "KEY_VOLUMEUP",   "repeatable": true },
+    { "id": "vol_down",     "name": "Volume -",       "rc5": 17, "group": "volume",     "flipper": "Vol_dn",        "lirc": "KEY_VOLUMEDOWN", "repeatable": true },
+    { "id": "ch_up",        "name": "Programme +",    "rc5": 32, "group": "channel",    "flipper": "Ch_next",       "lirc": "KEY_CHANNELUP",  "repeatable": true },
+    { "id": "ch_down",      "name": "Programme -",    "rc5": 33, "group": "channel",    "flipper": "Ch_prev",       "lirc": "KEY_CHANNELDOWN","repeatable": true },
+
+    { "id": "up",           "name": "Up",             "rc5": 20, "group": "navigation", "flipper": "Up",            "lirc": "KEY_UP",    "repeatable": true },
+    { "id": "down",         "name": "Down",           "rc5": 19, "group": "navigation", "flipper": "Down",          "lirc": "KEY_DOWN",  "repeatable": true },
+    { "id": "left",         "name": "Left",           "rc5": 21, "group": "navigation", "flipper": "Left",          "lirc": "KEY_LEFT",  "repeatable": true },
+    { "id": "right",        "name": "Right",          "rc5": 22, "group": "navigation", "flipper": "Right",         "lirc": "KEY_RIGHT", "repeatable": true },
+    { "id": "ok",           "name": "OK",             "rc5": 53, "group": "navigation", "flipper": "Ok",            "lirc": "KEY_OK" },
+    { "id": "back",         "name": "Back",           "rc5": 10, "group": "navigation", "flipper": "Back",          "lirc": "KEY_BACK" },
+    { "id": "exit",         "name": "Exit",           "rc5": 37, "group": "navigation", "flipper": "Exit",          "lirc": "KEY_EXIT" },
+    { "id": "info",         "name": "Info",           "rc5": 18, "group": "navigation", "flipper": "Info",          "lirc": "KEY_INFO" },
+    { "id": "quick_menu",   "name": "Quick Menu",     "rc5": 43, "group": "navigation", "flipper": "Quick_Menu",    "lirc": "KEY_MENU" },
+    { "id": "guide",        "name": "Guide",          "rc5": 47, "group": "navigation", "flipper": "Guide",         "lirc": "KEY_EPG" },
+
+    { "id": "red",          "name": "Red",            "rc5": 55, "group": "colour",     "flipper": "Red",           "lirc": "KEY_RED" },
+    { "id": "green",        "name": "Green",          "rc5": 54, "group": "colour",     "flipper": "Green",         "lirc": "KEY_GREEN" },
+    { "id": "yellow",       "name": "Yellow",         "rc5": 50, "group": "colour",     "flipper": "Yellow",        "lirc": "KEY_YELLOW" },
+    { "id": "blue",         "name": "Blue",           "rc5": 52, "group": "colour",     "flipper": "Blue",          "lirc": "KEY_BLUE" },
+
+    { "id": "play",         "name": "Play",           "rc5": 25, "group": "media",      "flipper": "Play",          "lirc": "KEY_PLAY" },
+    { "id": "pause",        "name": "Pause",          "rc5": 49, "group": "media",      "flipper": "Pause",         "lirc": "KEY_PAUSE" },
+    { "id": "stop",         "name": "Stop",           "rc5": 24, "group": "media",      "flipper": "Stop",          "lirc": "KEY_STOP" },
+    { "id": "rewind",       "name": "Rewind",         "rc5": 27, "group": "media",      "flipper": "Fast_ba",       "lirc": "KEY_REWIND",      "repeatable": true },
+    { "id": "fast_forward", "name": "Fast Forward",   "rc5": 28, "group": "media",      "flipper": "Fast_fo",       "lirc": "KEY_FASTFORWARD", "repeatable": true },
+    { "id": "record",       "name": "Record",         "rc5": 51, "group": "media",      "flipper": "Record",        "lirc": "KEY_RECORD", "note": "Captured as 'No_Function' on sets without a USB PVR; Vestel Smart Center tables confirm 1051 = Record." },
+
+    { "id": "d1",           "name": "1",              "rc5": 1,  "group": "digits",     "flipper": "1",             "lirc": "KEY_1" },
+    { "id": "d2",           "name": "2",              "rc5": 2,  "group": "digits",     "flipper": "2",             "lirc": "KEY_2" },
+    { "id": "d3",           "name": "3",              "rc5": 3,  "group": "digits",     "flipper": "3",             "lirc": "KEY_3" },
+    { "id": "d4",           "name": "4",              "rc5": 4,  "group": "digits",     "flipper": "4",             "lirc": "KEY_4" },
+    { "id": "d5",           "name": "5",              "rc5": 5,  "group": "digits",     "flipper": "5",             "lirc": "KEY_5" },
+    { "id": "d6",           "name": "6",              "rc5": 6,  "group": "digits",     "flipper": "6",             "lirc": "KEY_6" },
+    { "id": "d7",           "name": "7",              "rc5": 7,  "group": "digits",     "flipper": "7",             "lirc": "KEY_7" },
+    { "id": "d8",           "name": "8",              "rc5": 8,  "group": "digits",     "flipper": "8",             "lirc": "KEY_8" },
+    { "id": "d9",           "name": "9",              "rc5": 9,  "group": "digits",     "flipper": "9",             "lirc": "KEY_9" },
+    { "id": "d0",           "name": "0",              "rc5": 0,  "group": "digits",     "flipper": "0",             "lirc": "KEY_0" },
+
+    { "id": "netflix",      "name": "Netflix",        "rc5": 39, "group": "apps",       "flipper": "Netflix",       "lirc": "KEY_NETFLIX", "wifiAlt": [1064], "note": "0x27 is the Netflix key on the UK Freeview Play remote; some Vestel Smart Center tables also publish 1064." },
+    { "id": "youtube",      "name": "YouTube",        "rc5": 59, "group": "apps",       "flipper": "Youtube",       "lirc": "KEY_PROG1",   "wifiAlt": [1062], "note": "0x3B is YouTube on the UK Freeview Play remote; 1062 ('My Button 1') launches YouTube on some other Vestel sets." },
+    { "id": "freeview_play","name": "Freeview Play",  "rc5": 26, "group": "apps",       "flipper": "Freeview_Play", "lirc": "KEY_PROG2" },
+    { "id": "browser",      "name": "Internet",       "rc5": 46, "group": "apps",       "flipper": "Browser",       "lirc": "KEY_WWW",     "note": "Opens the portal / app drawer (Smart Center 'Internet' / 'Apps')." },
+    { "id": "media",        "name": "Media Browser",  "rc5": 57, "group": "apps",       "flipper": "Media",         "lirc": "KEY_MEDIA" },
+
+    { "id": "text",         "name": "Text",           "rc5": 60, "group": "extras",     "flipper": "Text",          "lirc": "KEY_TEXT",      "wifiAlt": [1255], "note": "Some Smart Center tables publish 1255 for Teletext; 1060 follows the 1000+RC5 rule and is listed as TEXT2 in the same tables." },
+    { "id": "subtitle",     "name": "Subtitles",      "rc5": 31, "group": "extras",     "flipper": "Subtitle",      "lirc": "KEY_SUBTITLE" },
+    { "id": "language",     "name": "Language",       "rc5": 15, "group": "extras",     "flipper": "Language",      "lirc": "KEY_LANGUAGE" },
+    { "id": "aspect",       "name": "Aspect Ratio",   "rc5": 11, "group": "extras",     "flipper": "Aspect_Ratio",  "lirc": "KEY_ZOOM" }
+  ],
+  "extraKeys": [
+    { "id": "menu",         "name": "Home / Menu",    "rc5": 48, "group": "extras", "flipper": "Menu",         "lirc": "KEY_HOME",       "note": "Not on the 47-key universal map but confirmed on JVC_4KTV and Bush43QT24SB RC5 captures (0x30) and as Smart Center 1048." },
+    { "id": "last_channel", "name": "Last Channel",   "rc5": 34, "group": "extras", "flipper": "Prev_ch",      "lirc": "KEY_PREVIOUS",   "note": "Smart Center 1034 ('Change' / channel previous)." },
+    { "id": "audio",        "name": "Audio",          "rc5": 35, "group": "extras", "flipper": "Audio",        "lirc": "KEY_AUDIO",      "note": "Smart Center 1035." },
+    { "id": "favourites",   "name": "Favourites",     "rc5": 40, "group": "extras", "flipper": "Favourites",   "lirc": "KEY_FAVORITES",  "note": "Smart Center 1040." },
+    { "id": "sleep",        "name": "Sleep Timer",    "rc5": 42, "group": "extras", "flipper": "Sleep",        "lirc": "KEY_SLEEP",      "note": "Smart Center 1042." },
+    { "id": "channel_list", "name": "Channel List",   "rc5": 45, "group": "extras", "flipper": "Channel_List", "lirc": "KEY_CHANNEL",    "note": "Smart Center 1045." }
+  ]
+}
