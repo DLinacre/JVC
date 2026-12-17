@@ -23,10 +23,23 @@ its WiFi key code — so IR and WiFi can never disagree.
 
 ## Quick start — no technical knowledge needed
 
+### Android phone: install the app
+
+**[Download JVC-Remote-Android.apk](https://github.com/DLinacre/JVC/releases/latest/download/JVC-Remote-Android.apk)**
+on the phone, open it, allow "install unknown apps" when asked. That's it: the app finds the TV over WiFi by
+itself, and on phones with an infrared blaster (Xiaomi / POCO / Redmi / Huawei / Honor…) it also sends real RC5
+infrared - so it can switch the TV on from standby. No computer, no bridge.
+
+It is the same web remote as below, wrapped in a WebView (`android/`); the TV protocol and RC5 encoder are
+straight ports of `lib/vestel.js` and `lib/rc5.js`, and the key table is copied from `remote-map.json` at build
+time, so all three ways of running it always agree.
+
+### iPhone, or a program that stays on: run it on a computer
+
 Run it on any computer in the house that stays on and is on the same WiFi as the TV (laptop, desktop,
 Raspberry Pi, NAS).
 
-### Easiest: download one file and double-click it
+#### Easiest: download one file and double-click it
 
 Download page: **<https://jvc-tv-remote-six.vercel.app>** (or go straight to the
 **[latest release](https://github.com/DLinacre/JVC/releases/latest)**).
@@ -65,7 +78,7 @@ never used a terminal.
 <kbd>Win</kbd>+<kbd>R</kbd>, type `shell:startup`, Enter, drag the shortcut in. Mac — *System Settings → General
 → Login Items → +*. Linux / Pi — use the installer below.
 
-### Other ways to run it
+#### Other ways to run it
 
 | Where | Command |
 |---|---|
@@ -80,7 +93,7 @@ The terminal prints the phone address and the same square code; on a desktop it 
 Prefer manual control? Untick *Keep finding the TV automatically* in ⚙ Settings or start with `AUTO_SETUP=0`.
 The technical fields (IP, protocol, DIAL port, blaster type) live under **Settings → Advanced**.
 
-### Building the executables yourself
+#### Building the executables and the APK yourself
 
 ```
 npm install          # esbuild + postject (build-time only; the app itself has zero dependencies)
@@ -88,8 +101,14 @@ npm run build:exe    # -> dist/JVC-Remote-<OS>-<arch>  (Node 20.12+ / 22, builds
 ./scripts/smoke.sh dist/JVC-Remote-Linux-x64
 ```
 
-`.github/workflows/release.yml` builds all five on GitHub's Windows / macOS / Linux / ARM runners, smoke-tests
-each one, and attaches them to the release when you push a tag like `v1.0.0` (or run it from the Actions tab).
+```
+cd android && gradle assembleRelease    # JDK 17 + Android SDK; -> app/build/outputs/apk/release/app-release.apk
+```
+
+`.github/workflows/release.yml` builds all five executables on GitHub's Windows / macOS / Linux / ARM runners,
+smoke-tests each one, builds and signs the APK, and attaches everything to the release when you push a tag like
+`v1.1.0` (or run it from the Actions tab). The APK is signed with the committed sideload key - see
+[`android/keystore/README.md`](android/keystore/README.md) for why that is deliberate and how to use a private key.
 
 ### Just want the IR codes?
 

@@ -1,0 +1,72 @@
+plugins { id 'com.android.application' }
+
+// The web remote (public/) and the key table (remote-map.json) are copied in at build time, so the
+// Android app can never drift from the PWA / bridge: one source of truth.
+def webAssets = layout.buildDirectory.dir('webassets')
+tasks.register('copyWebAssets', Copy) {
+  from('../../public')
+  from('../../remote-map.json')
+  into(webAssets)
+}
+tasks.named('preBuild') { dependsOn 'copyWebAssets' }
+
+def envOr = { String k, String d -> System.getenv(k) ?: d }
+def keystoreFromEnv = System.getenv('ANDROID_KEYSTORE_FILE')
+// Default: the committed "sideload" key (android/keystore/README.md explains why it is not secret).
+def sideloadProps = new Properties()
+file('../keystore/sideload.properties').withInputStream { sideloadProps.load(it) }
+
+android {
+  namespace 'uk.jvcremote.app'
+  compileSdk 35
+
+  defaultConfig {
+    applicationId 'uk.jvcremote.app'
+    minSdk 26
+    targetSdk 35
+    versionCode envOr('APP_VERSION_CODE', '1').toInteger()
+    versionName envOr('APP_VERSION_NAME', '0.0.0-dev')
+  }
+
+  signingConfigs {
+    release {
+      if (keystoreFromEnv) {
+        storeFile file(keystoreFromEnv)
+        storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+        keyAlias System.getenv('ANDROID_KEY_ALIAS')
+        keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+      } else {
+        storeFile file('../keystore/sideload.p12')
+        storePassword sideloadProps.getProperty('storePassword')
+        keyAlias sideloadProps.getProperty('keyAlias')
+        keyPassword sideloadProps.getProperty('keyPassword')
+      }
+      storeType 'pkcs12'
+    }
+  }
+
+  buildTypes {
+    release {
+      minifyEnabled false
+      signingConfig signingConfigs.release
+    }
+  }
+
+  sourceSets { main { assets.srcDirs += webAssets.get().asFile } }
+
+  buildFeatures { buildConfig true }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
+
+dependencies {
+  implementation 'androidx.webkit:webkit:1.12.1'
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.json:json:20240303' // android.jar stubs org.json; the real thing for JVM tests
+}
+
+// Unit tests use the real org.json instead of the android.jar stubs.
+android.testOptions.unitTests.returnDefaultValues = true

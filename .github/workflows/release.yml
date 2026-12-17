@@ -70,8 +70,91 @@ jobs:
           name: ${{ matrix.name }}
           path: dist/${{ matrix.name }}.zip
 
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - name: Android SDK (preinstalled on the runner) - accept licences, make sure API 35 is there
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Use a private signing key if the repository has one (optional)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+          fi
+      - name: Build signed APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          ref="${GITHUB_REF_NAME}"
+          case "$ref" in v*) APP_VERSION_NAME="${ref#v}" ;; *) APP_VERSION_NAME="0.0.${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}" ;; esac
+          export APP_VERSION_NAME
+          gradle testReleaseUnitTest assembleRelease --no-daemon --stacktrace
+      - name: Collect + verify signature and manifest
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/JVC-Remote-Android.apk
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/apksigner" verify --print-certs dist/JVC-Remote-Android.apk
+          "$BT/aapt" dump badging dist/JVC-Remote-Android.apk | grep -E "^package:|launchable-activity|uses-permission: name='android.permission.TRANSMIT_IR'|sdkVersion"
+          unzip -l dist/JVC-Remote-Android.apk | grep -E "assets/(index.html|app.js|remote-map.json)"
+          ls -la dist && sha256sum dist/JVC-Remote-Android.apk | tee dist/JVC-Remote-Android.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JVC-Remote-Android.apk
+          path: |
+            dist/JVC-Remote-Android.apk
+            dist/JVC-Remote-Android.apk.sha256
+
+  # Boots the APK on an emulator and checks that the web remote loaded and reached the native bridge.
+  android-smoke:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/download-artifact@v4
+        with: { name: JVC-Remote-Android.apk, path: dist }
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r dist/JVC-Remote-Android.apk
+            adb logcat -c
+            adb shell am start -W -n uk.jvcremote.app/.MainActivity
+            sleep 25
+            adb logcat -d > logcat.txt
+            echo "--- app log:"; grep -E "JVCRemote|AndroidRuntime|chromium" logcat.txt | grep -vE "^$" | tail -40
+            ! grep -q "FATAL EXCEPTION" logcat.txt
+            grep -q "JVCRemote.*starting" logcat.txt
+            grep -q "JVCRemote.*GET /api/keys -> 200" logcat.txt
+            grep -q "JVCRemote.*GET /api/status -> 200" logcat.txt
+            adb shell dumpsys activity activities | grep -q "uk.jvcremote.app/.MainActivity"
+            echo "SMOKE OK: page loaded, native bridge answered /api/keys and /api/status, no crash"
+
   release:
-    needs: build
+    needs: [build, android, android-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -79,10 +162,18 @@ jobs:
         with: { path: artifacts, merge-multiple: true }
       - uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*.zip
+          files: |
+            artifacts/*.zip
+            artifacts/*.apk
+            artifacts/*.sha256
           generate_release_notes: true
           body: |
-            ## How to use (no technical knowledge needed)
+            ## Android phone: the app
+            Download **`JVC-Remote-Android.apk`** below on the phone, open it, allow "install unknown apps" when asked.
+            It finds the TV over WiFi by itself; on phones with an infrared blaster (Xiaomi / POCO / Redmi / Huawei...) it
+            also uses that - including power-on from standby. No computer needed.
+
+            ## Computer version (iPhone users, or if you prefer a program that stays on)
             1. Download the file for your computer below and unzip it.
                - Windows → `JVC-Remote-Windows.exe.zip`
                - Mac with Apple chip (M1/M2/M3/M4) → `JVC-Remote-Mac-AppleSilicon.zip`
