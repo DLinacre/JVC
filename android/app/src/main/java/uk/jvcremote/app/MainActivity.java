@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -76,6 +77,7 @@ public class MainActivity extends Activity {
       }
     });
     web.addJavascriptInterface(new Bridge(), "JVCNative");
+    Log.i("JVCRemote", "starting v" + BuildConfig.VERSION_NAME + " ir=" + api.ir.available());
     web.loadUrl(ORIGIN + "/index.html");
     setContentView(web);
   }
@@ -96,6 +98,7 @@ public class MainActivity extends Activity {
     public void request(final int id, final String method, final String path, final String body) {
       pool.execute(() -> {
         Api.Response r = api.handle(method, path, body);
+        Log.i("JVCRemote", method + " " + path + " -> " + r.status);
         final String js = "window.__nativeReply && window.__nativeReply(" + id + "," + r.status + "," + JSONObject.quote(r.body) + ")";
         if (web != null) web.post(() -> web.evaluateJavascript(js, null));
       });
