@@ -29,9 +29,20 @@
 <body>
 <main>
   <h1>TV remote for JVC &amp; Bush smart TVs</h1>
-  <p class="sub">Turn your phone into the remote. Works over WiFi, and over infrared if you have a blaster. Free, no account, nothing to configure.</p>
+  <p class="sub">Turn your phone into the remote. Works over WiFi, and over infrared if your phone has a blaster. Free, no account, nothing to configure.</p>
 
-  <h2>1. Download it on the computer that stays at home</h2>
+  <h2>Android phone: get the app</h2>
+  <div class="dl">
+    <a id="apk" href="https://github.com/DLinacre/JVC/releases/latest/download/JVC-Remote-Android.apk" style="border-color:#7cc4ff"><span>Download the Android app <small>· JVC-Remote-Android.apk</small></span><span class="arrow">⬇</span></a>
+  </div>
+  <ol>
+    <li>Open this page <b>on the phone</b> and tap the button above.</li>
+    <li>Open the downloaded file. If the phone says it can't install unknown apps, tap <b>Settings</b> on that message, switch on <b>Allow from this source</b>, go back and tap <b>Install</b>.</li>
+    <li>Open <b>JVC Remote</b>, switch the TV on. The TV is found by itself over WiFi. Phones with an infrared blaster (Xiaomi, POCO, Redmi, Huawei, Honor…) also use it automatically - point the top edge of the phone at the TV.</li>
+  </ol>
+  <p class="muted">No computer needed for the Android app. Updates: just install the newer file over the old one.</p>
+
+  <h2>iPhone, or prefer a program that stays on? Download the computer version</h2>
   <p class="muted">Any laptop, desktop, Raspberry Pi or NAS that is on the same WiFi as the TV. It needs to be switched on when you want to use the remote.</p>
   <div class="dl" id="downloads">
     <a data-os="win" href="https://github.com/DLinacre/JVC/releases/latest/download/JVC-Remote-Windows.exe.zip"><span>Windows <small>· 10 / 11</small></span><span class="arrow">⬇</span></a>
@@ -42,7 +53,7 @@
   </div>
   <p class="muted" id="detected"></p>
 
-  <h2>2. Open it</h2>
+  <h2>Then open it</h2>
   <ol>
     <li>Unzip the download and double-click <b>JVC-Remote</b>.</li>
     <li><b>Windows</b> may say "Windows protected your PC": click <b>More info → Run anyway</b>. When it asks about the firewall, click <b>Allow</b>.<br/>
@@ -50,7 +61,7 @@
     <li>A window opens with a square code. Switch the TV on - the program finds it by itself.</li>
   </ol>
 
-  <h2>3. Put it on your phone</h2>
+  <h2>And put it on your phone</h2>
   <ol>
     <li>Point your phone's camera at the square code (phone on the same WiFi).</li>
     <li>Tap the link, then tap <b>Install</b>. The remote appears on your home screen like a normal app.</li>
@@ -74,6 +85,7 @@
   (function () {
     var ua = navigator.userAgent, p = navigator.platform || '';
     var guess = /Windows/.test(ua) ? 'win' : /Mac/.test(p) ? 'mac-arm' : /Linux/.test(p) && /aarch64|arm/.test(ua) ? 'pi' : /Linux/.test(p) ? 'linux' : null;
+    if (/Android/.test(ua)) { document.getElementById('apk').scrollIntoView(); return; }
     if (!guess) return;
     var a = document.querySelector('[data-os="' + guess + '"]');
     if (!a) return;
