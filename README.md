@@ -28,7 +28,7 @@ Raspberry Pi, NAS).
 
 ### Easiest: download one file and double-click it
 
-Download page: **[site/index.html](site/index.html)** (or go straight to the
+Download page: **<https://jvc-tv-remote-six.vercel.app>** (or go straight to the
 **[latest release](https://github.com/DLinacre/JVC/releases/latest)**).
 
 | Your computer | File |
