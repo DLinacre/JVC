@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>JVC / Bush TV Remote – download</title>
+  <meta name="description" content="Free phone remote for JVC, Bush and other Vestel UK smart TVs. Works over WiFi and infrared. No technical knowledge needed." />
+  <style>
+    :root { color-scheme: dark; --bg:#0b0d12; --panel:#141824; --text:#e8ecf4; --muted:#9aa3b5; --accent:#7cc4ff; --line:#262e40; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 680px; margin: 0 auto; padding: 36px 20px 64px; }
+    h1 { font-size: 30px; margin: 0 0 6px; }
+    .sub { color: var(--muted); margin: 0 0 28px; font-size: 18px; }
+    h2 { font-size: 20px; margin: 34px 0 10px; color: var(--accent); }
+    .dl { display:grid; gap: 10px; }
+    .dl a { display:flex; align-items:center; justify-content:space-between; gap: 12px; padding: 16px 18px; background: var(--panel); border:1px solid var(--line); border-radius: 14px; color: var(--text); text-decoration:none; font-weight: 600; }
+    .dl a:hover { border-color: var(--accent); }
+    .dl small { color: var(--muted); font-weight: 400; }
+    .dl .arrow { color: var(--accent); font-size: 22px; }
+    ol, ul { padding-left: 22px; } li { margin: 8px 0; }
+    .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; }
+    a { color: var(--accent); }
+    code { background: #1c2333; padding: 2px 6px; border-radius: 6px; font-size: 15px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>TV remote for JVC &amp; Bush smart TVs</h1>
+  <p class="sub">Turn your phone into the remote. Works over WiFi, and over infrared if you have a blaster. Free, no account, nothing to configure.</p>
+
+  <h2>1. Download it on the computer that stays at home</h2>
+  <p class="muted">Any laptop, desktop, Raspberry Pi or NAS that is on the same WiFi as the TV. It needs to be switched on when you want to use the remote.</p>
+  <div class="dl" id="downloads">
+    <a data-os="win" href="https://github.com/DLinacre/JVC/releases/latest/download/JVC-Remote-Windows.exe.zip"><span>Windows <small>· 10 / 11</small></span><span class="arrow">⬇</span></a>
+    <a data-os="mac-arm" href="https://github.com/DLinacre/JVC/releases/latest/download/JVC-Remote-Mac-AppleSilicon.zip"><span>Mac <small>· Apple chip (M1, M2, M3, M4)</small></span><span class="arrow">⬇</span></a>
+    <a data-os="mac-intel" href="https://github.com/DLinacre/JVC/releases/latest/download/JVC-Remote-Mac-Intel.zip"><span>Mac <small>· older Intel models</small></span><span class="arrow">⬇</span></a>
+    <a data-os="pi" href="https://github.com/DLinacre/JVC/releases/latest/download/JVC-Remote-RaspberryPi-arm64.zip"><span>Raspberry Pi <small>· 4 or 5, 64-bit</small></span><span class="arrow">⬇</span></a>
+    <a data-os="linux" href="https://github.com/DLinacre/JVC/releases/latest/download/JVC-Remote-Linux-x64.zip"><span>Linux <small>· 64-bit PC</small></span><span class="arrow">⬇</span></a>
+  </div>
+  <p class="muted" id="detected"></p>
+
+  <h2>2. Open it</h2>
+  <ol>
+    <li>Unzip the download and double-click <b>JVC-Remote</b>.</li>
+    <li><b>Windows</b> may say "Windows protected your PC": click <b>More info → Run anyway</b>. When it asks about the firewall, click <b>Allow</b>.<br/>
+        <b>Mac</b>: the first time, right-click the file → <b>Open</b> → <b>Open</b>.</li>
+    <li>A window opens with a square code. Switch the TV on - the program finds it by itself.</li>
+  </ol>
+
+  <h2>3. Put it on your phone</h2>
+  <ol>
+    <li>Point your phone's camera at the square code (phone on the same WiFi).</li>
+    <li>Tap the link, then tap <b>Install</b>. The remote appears on your home screen like a normal app.</li>
+    <li>Any other phone in the house: open <b>Settings → Use this remote on another phone</b> inside the remote and scan that code.</li>
+  </ol>
+
+  <div class="box">
+    <b>Keep the program running.</b> If you close the window the remote stops working until you open it again. To have it start with the computer, see the <a href="https://github.com/DLinacre/JVC#start-automatically">instructions</a> (two clicks on Windows and Mac).
+  </div>
+
+  <h2>Which TVs?</h2>
+  <p>JVC, Bush, and many other UK "Freeview Play" smart TVs made by Vestel (also sold as Toshiba, Hitachi, Polaroid, Digihome, Finlux, Techwood, Luxor, Telefunken, Celcus, Linsar, Electriq). Roughly 2015 onwards for WiFi; any age with an infrared blaster.</p>
+
+  <h2>Prefer a command line?</h2>
+  <p>With Node.js installed: <code>npx github:DLinacre/JVC</code>. On a Raspberry Pi, a one-line installer sets it up as a service that starts on boot - see the <a href="https://github.com/DLinacre/JVC">README</a>.</p>
+
+  <p class="muted" style="margin-top:40px">Open source · <a href="https://github.com/DLinacre/JVC">github.com/DLinacre/JVC</a> · nothing leaves your home network.</p>
+</main>
+<script>
+  // Highlight the likely download for this computer (purely cosmetic; all links stay visible).
+  (function () {
+    var ua = navigator.userAgent, p = navigator.platform || '';
+    var guess = /Windows/.test(ua) ? 'win' : /Mac/.test(p) ? 'mac-arm' : /Linux/.test(p) && /aarch64|arm/.test(ua) ? 'pi' : /Linux/.test(p) ? 'linux' : null;
+    if (!guess) return;
+    var a = document.querySelector('[data-os="' + guess + '"]');
+    if (!a) return;
+    a.style.borderColor = '#7cc4ff';
+    a.firstElementChild.insertAdjacentHTML('beforeend', ' <small>· probably this one</small>');
+    if (guess === 'mac-arm') document.getElementById('detected').textContent = 'Not sure which Mac you have? Apple menu → About This Mac: "Chip: Apple M…" means Apple chip; "Processor: Intel" means Intel.';
+  })();
+</script>
+</body>
+</html>

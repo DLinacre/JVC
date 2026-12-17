@@ -1,0 +1,93 @@
+# Builds the double-click executables (no Node.js needed by the user) on every push (artifacts on the
+# workflow run, kept 90 days) and attaches them to a GitHub Release on every version tag (v1.2.3).
+# Can also be started by hand from the Actions tab.
+name: Build executables
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: JVC-Remote-Windows.exe
+          - os: macos-latest        # Apple Silicon (M1 and later)
+            name: JVC-Remote-Mac-AppleSilicon
+          - os: macos-15-intel      # Intel Macs (last Intel runner GitHub offers)
+            name: JVC-Remote-Mac-Intel
+          - os: ubuntu-latest
+            name: JVC-Remote-Linux-x64
+          - os: ubuntu-24.04-arm    # Raspberry Pi 4/5 (64-bit OS)
+            name: JVC-Remote-RaspberryPi-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: node scripts/build-exe.js --name ${{ matrix.name }}
+      - name: Smoke test (starts, serves the UI, exits)
+        shell: bash
+        run: |
+          cd dist
+          PORT=8799 NO_OPEN=1 ./${{ matrix.name }} > out.log 2>&1 &
+          sleep 6
+          cat out.log
+          curl -fsS http://127.0.0.1:8799/api/health
+          curl -fsS -o /dev/null http://127.0.0.1:8799/
+          curl -fsS -o /dev/null http://127.0.0.1:8799/qr.svg
+          kill %1 || true
+      - name: Zip (keeps the executable bit on Mac/Linux)
+        shell: bash
+        run: |
+          cd dist
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            7z a ${{ matrix.name }}.zip ${{ matrix.name }}
+          else
+            zip -9 ${{ matrix.name }}.zip ${{ matrix.name }}
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.name }}.zip
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: artifacts, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*.zip
+          generate_release_notes: true
+          body: |
+            ## How to use (no technical knowledge needed)
+            1. Download the file for your computer below and unzip it.
+               - Windows → `JVC-Remote-Windows.exe.zip`
+               - Mac with Apple chip (M1/M2/M3/M4) → `JVC-Remote-Mac-AppleSilicon.zip`
+               - Older Intel Mac → `JVC-Remote-Mac-Intel.zip`
+               - Raspberry Pi → `JVC-Remote-RaspberryPi-arm64.zip`
+            2. Double-click it. Windows: click **More info → Run anyway**, then **Allow** on the firewall question.
+               Mac: right-click → **Open** → **Open** the first time.
+            3. Switch the TV on. A window opens with a square code - point your phone's camera at it and tap **Install**.

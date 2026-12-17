@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>JVC · Bush · Vestel Remote</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="remote" id="remote" aria-label="TV remote control">
+    <div class="install" id="installBar" hidden>
+      <span id="installText">Add this remote to your home screen for a full-screen app.</span>
+      <button type="button" class="btn primary" id="installBtn">Install</button>
+      <button type="button" class="icon-btn" id="installDismiss" aria-label="Dismiss">✕</button>
+    </div>
+    <header class="top">
+      <div class="brand">
+        <div class="brand-name">JVC <span>·</span> Bush <span>·</span> Vestel</div>
+        <div class="brand-sub">UK Smart TV &amp; Freeview Play</div>
+      </div>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.9 7.9 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3H9l-.3 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.9 7.9 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L9 21h6l.3-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg>
+      </button>
+    </header>
+
+    <section class="status" id="status" aria-live="polite">
+      <button type="button" class="pill" id="pillWifi" data-kind="wifi" title="WiFi link to the TV">
+        <span class="dot"></span><span class="pill-label">WiFi</span><span class="pill-detail" id="wifiDetail">looking…</span>
+      </button>
+      <button type="button" class="pill" id="pillIr" data-kind="ir" title="Infrared blaster">
+        <span class="dot"></span><span class="pill-label">Infrared</span><span class="pill-detail" id="irDetail">looking…</span>
+      </button>
+    </section>
+
+    <section class="transport" role="radiogroup" aria-label="Send keys over">
+      <button type="button" class="seg" data-transport="auto" aria-checked="true" role="radio">Automatic</button>
+      <button type="button" class="seg" data-transport="wifi" aria-checked="false" role="radio">WiFi</button>
+      <button type="button" class="seg" data-transport="ir" aria-checked="false" role="radio">Infrared</button>
+    </section>
+
+    <section class="row four">
+      <button class="key power" data-key="power" type="button" aria-label="Power">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9" stroke-linecap="round"/><path d="M7 6.3A8 8 0 1 0 17 6.3" stroke-linecap="round"/></svg>
+      </button>
+      <button class="key" data-key="source" type="button">SOURCE</button>
+      <button class="key" data-key="tv" type="button">TV</button>
+      <button class="key" data-key="mute" type="button" aria-label="Mute">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h3.5L12 5v14l-4.5-4H4z" fill="currentColor" stroke="none"/><path d="M16 9l5 6M21 9l-5 6" stroke-linecap="round"/></svg>
+      </button>
+    </section>
+
+    <section class="digits">
+      <button class="key" data-key="d1" type="button">1</button>
+      <button class="key" data-key="d2" type="button">2</button>
+      <button class="key" data-key="d3" type="button">3</button>
+      <button class="key" data-key="d4" type="button">4</button>
+      <button class="key" data-key="d5" type="button">5</button>
+      <button class="key" data-key="d6" type="button">6</button>
+      <button class="key" data-key="d7" type="button">7</button>
+      <button class="key" data-key="d8" type="button">8</button>
+      <button class="key" data-key="d9" type="button">9</button>
+      <button class="key small" data-key="text" type="button">TEXT</button>
+      <button class="key" data-key="d0" type="button">0</button>
+      <button class="key small" data-key="subtitle" type="button">SUB</button>
+    </section>
+
+    <section class="middle">
+      <div class="rocker" aria-label="Volume">
+        <button class="key rk" data-key="vol_up" type="button" aria-label="Volume up">+</button>
+        <div class="rk-label">VOL</div>
+        <button class="key rk" data-key="vol_down" type="button" aria-label="Volume down">−</button>
+      </div>
+
+      <div class="dpad" aria-label="Navigation">
+        <button class="key arrow up" data-key="up" type="button" aria-label="Up"><i></i></button>
+        <button class="key arrow left" data-key="left" type="button" aria-label="Left"><i></i></button>
+        <button class="key ok" data-key="ok" type="button">OK</button>
+        <button class="key arrow right" data-key="right" type="button" aria-label="Right"><i></i></button>
+        <button class="key arrow down" data-key="down" type="button" aria-label="Down"><i></i></button>
+      </div>
+
+      <div class="rocker" aria-label="Programme">
+        <button class="key rk" data-key="ch_up" type="button" aria-label="Programme up">+</button>
+        <div class="rk-label">P</div>
+        <button class="key rk" data-key="ch_down" type="button" aria-label="Programme down">−</button>
+      </div>
+    </section>
+
+    <section class="row four">
+      <button class="key small" data-key="back" type="button">BACK</button>
+      <button class="key small" data-key="guide" type="button">GUIDE</button>
+      <button class="key small" data-key="info" type="button">INFO</button>
+      <button class="key small" data-key="exit" type="button">EXIT</button>
+    </section>
+    <section class="row four">
+      <button class="key small" data-key="quick_menu" type="button">Q.MENU</button>
+      <button class="key small" data-key="menu" type="button">HOME</button>
+      <button class="key small" data-key="language" type="button">LANG</button>
+      <button class="key small" data-key="aspect" type="button">ASPECT</button>
+    </section>
+
+    <section class="row four colours">
+      <button class="key colour red" data-key="red" type="button" aria-label="Red"></button>
+      <button class="key colour green" data-key="green" type="button" aria-label="Green"></button>
+      <button class="key colour yellow" data-key="yellow" type="button" aria-label="Yellow"></button>
+      <button class="key colour blue" data-key="blue" type="button" aria-label="Blue"></button>
+    </section>
+
+    <section class="row six media">
+      <button class="key" data-key="rewind" type="button" aria-label="Rewind">◀◀</button>
+      <button class="key" data-key="play" type="button" aria-label="Play">▶</button>
+      <button class="key" data-key="pause" type="button" aria-label="Pause">❚❚</button>
+      <button class="key" data-key="stop" type="button" aria-label="Stop">■</button>
+      <button class="key" data-key="fast_forward" type="button" aria-label="Fast forward">▶▶</button>
+      <button class="key rec" data-key="record" type="button" aria-label="Record">●</button>
+    </section>
+
+    <section class="row apps">
+      <button class="key app netflix" data-key="netflix" type="button">NETFLIX</button>
+      <button class="key app youtube" data-key="youtube" type="button">YouTube</button>
+      <button class="key app fvp" data-key="freeview_play" type="button">Freeview<br/>Play</button>
+      <button class="key app" data-key="browser" type="button">Internet</button>
+      <button class="key app" data-key="media" type="button">Media</button>
+    </section>
+
+    <details class="more">
+      <summary>More keys</summary>
+      <section class="row more-keys" id="moreKeys"></section>
+    </details>
+
+    <footer class="foot">
+      <span id="footNote">Hold VOL / P / arrows to repeat · <a href="/help.html">Help</a></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="settings" class="sheet">
+    <form method="dialog" id="settingsForm">
+      <header class="sheet-head">
+        <h2>Settings</h2>
+        <button type="button" class="icon-btn" id="closeSettings" aria-label="Close">✕</button>
+      </header>
+
+      <fieldset>
+        <legend>Your TV</legend>
+        <p class="hint big" id="autoSetupState">Looking for your TV…</p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="rescanBtn">Find my TV again</button>
+          <button type="button" class="btn ghost" id="testWifi">Test (mutes twice)</button>
+        </div>
+        <div class="devices" id="devices" hidden></div>
+        <label class="check"><input type="checkbox" id="autoSetup" name="autoSetup" /> Keep finding the TV automatically (recommended)</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Use this remote on another phone</legend>
+        <div class="qr-row">
+          <img id="qrImg" alt="QR code to open this remote" width="132" height="132" hidden />
+          <div>
+            <p class="hint">Point the other phone's camera at this code (same WiFi), then tap <b>Install</b>.</p>
+            <p class="hint">Or type: <code id="qrUrl">…</code></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Help</legend>
+        <p class="hint">Not working? Read the <a href="/help.html" target="_blank" rel="noopener">step-by-step help page</a>. The most common fix is: switch the TV fully on with its own remote, and make sure the phone is on the same WiFi as the TV.</p>
+      </fieldset>
+
+      <details class="advanced" id="advanced">
+        <summary>Advanced (only if you know what these mean)</summary>
+
+        <fieldset>
+          <legend>How to send keys</legend>
+          <div class="radio-row">
+            <label><input type="radio" name="transport" value="auto" /> Automatic <small>WiFi, infrared as backup</small></label>
+            <label><input type="radio" name="transport" value="wifi" /> WiFi only</label>
+            <label><input type="radio" name="transport" value="ir" /> Infrared only</label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>WiFi · TV on your network</legend>
+          <div class="field-row">
+            <label for="tvHost">TV IP address</label>
+            <input id="tvHost" name="tvHost" type="text" inputmode="decimal" placeholder="192.168.1.20" autocomplete="off" />
+            <button type="button" class="btn" id="discoverBtn">Discover</button>
+          </div>
+          <div class="field-row">
+            <label for="tvMethod">Protocol</label>
+            <select id="tvMethod" name="tvMethod">
+              <option value="auto">Auto-detect (recommended)</option>
+              <option value="smartcenter">Smart Center · /apps/SmartCenter (2018+)</option>
+              <option value="vr">Virtual remote · /apps/vr/remote (2015–18)</option>
+              <option value="tcp4660">TCP port 4660 (older sets)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="tvPort">DIAL port</label>
+            <input id="tvPort" name="tvPort" type="number" min="1" max="65535" value="56789" />
+          </div>
+          <div class="field-row">
+            <label for="tvMac">MAC (optional, Wake-on-LAN)</label>
+            <input id="tvMac" name="tvMac" type="text" placeholder="AA:BB:CC:DD:EE:FF" autocomplete="off" />
+          </div>
+          <p class="hint">For WiFi power-on, enable <b>Settings → System → More → Network standby / Wake on WLAN</b> on the TV. Otherwise the infrared blaster is used for power.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Infrared · blaster</legend>
+          <div class="field-row">
+            <label for="irDriver">Blaster type</label>
+            <select id="irDriver" name="irDriver">
+              <option value="">None</option>
+              <option value="esp">ESP8266 / ESP32 (firmware in this repo)</option>
+              <option value="tasmota">Tasmota IR</option>
+              <option value="lirc">LIRC on this machine</option>
+            </select>
+          </div>
+          <div class="field-row" id="irHostRow">
+            <label for="irHost">Blaster IP / hostname</label>
+            <input id="irHost" name="irHost" type="text" placeholder="jvc-ir.local" autocomplete="off" />
+          </div>
+          <button type="button" class="btn ghost" id="testIr">Test infrared (mutes twice)</button>
+        </fieldset>
+      </details>
+
+      <footer class="sheet-foot">
+        <button type="submit" class="btn primary" id="saveSettings">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

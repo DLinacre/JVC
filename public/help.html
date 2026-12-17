@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>Help · JVC / Bush TV Remote</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .help { max-width: 640px; margin: 0 auto; padding: 18px 16px 48px; line-height: 1.55; font-size: 16px; }
+    .help h1 { font-size: 24px; margin: 0 0 4px; }
+    .help h2 { font-size: 18px; margin: 28px 0 8px; color: var(--accent, #7cc4ff); }
+    .help p, .help li { color: var(--text); }
+    .help ol, .help ul { padding-left: 22px; }
+    .help li { margin: 6px 0; }
+    .help .box { background: var(--panel); border: 1px solid #262e40; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+    .help a { color: var(--accent, #7cc4ff); }
+    .help kbd { background: #1c2333; border-radius: 6px; padding: 1px 6px; font-size: 14px; }
+    .help .back { display: inline-block; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <main class="help">
+    <a class="back" href="/">← Back to the remote</a>
+    <h1>Help</h1>
+    <p>This remote controls JVC, Bush and other "Vestel" UK smart TVs (Freeview Play models). It works over your home WiFi and, if you have a small infrared blaster, with an infrared beam just like the original remote.</p>
+
+    <h2>How it is meant to work</h2>
+    <ol>
+      <li>The program runs on a computer, Raspberry Pi or NAS <b>in your home</b>. Keep its window open (or install it as a service and forget about it).</li>
+      <li>It finds the TV on its own as soon as the TV is on. There is nothing to type.</li>
+      <li>On your phone, scan the code shown in the program's window (or in <b>Settings → Use this remote on another phone</b>) and tap <b>Install</b>. The remote then opens like any other app.</li>
+    </ol>
+
+    <h2>"It cannot find my TV"</h2>
+    <div class="box">
+      <ul>
+        <li><b>Switch the TV fully on</b> with its own remote. A TV in standby does not answer.</li>
+        <li><b>Same WiFi.</b> The phone, the computer running the program and the TV must all be on the same home network. Guest WiFi networks and mobile data will not work.</li>
+        <li>Wait a minute: the program checks again every 60 seconds, or open <b>Settings</b> and tap <b>Find my TV again</b>.</li>
+        <li>Still nothing? On the TV go to <b>Settings → Network → Network status</b> and read the IP address (four numbers with dots, like 192.168.1.20). In the remote, open <b>Settings → Advanced</b>, type it into <b>TV IP address</b> and tap <b>Save</b>.</li>
+        <li>Very old sets (before about 2015) have no WiFi control at all. Use the infrared blaster for those.</li>
+      </ul>
+    </div>
+
+    <h2>"The buttons do nothing" / "Only some buttons work"</h2>
+    <ul>
+      <li>If the WiFi pill at the top says <b>offline</b>, the TV has probably gone to sleep or changed address. Press the TV's own power button once, then wait a few seconds.</li>
+      <li>Some TVs ignore WiFi commands until you have accepted a pop-up on the TV the first time ("Allow Smart Center to control this TV?"). Look at the TV screen.</li>
+      <li><b>Power on</b> over WiFi only works when the TV's <b>Network standby / Wake on WLAN</b> setting is on (Settings → System → More). Otherwise the program uses the infrared blaster to switch the TV on, or you use the real remote once.</li>
+    </ul>
+
+    <h2>The infrared blaster (optional)</h2>
+    <p>Infrared works even if the TV is not on WiFi. You need a cheap ESP8266 / ESP32 board with an infrared LED (instructions in the <code>firmware</code> folder) or a Tasmota IR device. Plug it in, give it your WiFi details once, and the program finds it on its own. The remote also includes a ready-made file for the Flipper Zero.</p>
+
+    <h2>Adding the remote to your phone's home screen</h2>
+    <ul>
+      <li><b>Android (Chrome):</b> tap <b>Install</b> on the bar at the top of the remote. If you do not see it, use the browser menu (⋮) → <b>Add to Home screen</b>.</li>
+      <li><b>iPhone / iPad (Safari):</b> tap the Share button (square with an arrow) → <b>Add to Home Screen</b>.</li>
+    </ul>
+
+    <h2>Starting the program every time the computer starts</h2>
+    <ul>
+      <li><b>Windows:</b> right-click the <code>JVC-Remote</code> program → <b>Create shortcut</b>, then press <kbd>Win</kbd>+<kbd>R</kbd>, type <code>shell:startup</code>, press Enter and drag the shortcut into that folder.</li>
+      <li><b>Mac:</b> System Settings → General → Login Items → <b>+</b> → choose the <code>JVC-Remote</code> program.</li>
+      <li><b>Raspberry Pi / Linux:</b> the one-line installer in the README sets this up for you.</li>
+    </ul>
+
+    <h2>Firewall question on Windows</h2>
+    <p>The first time you run the program, Windows asks whether to allow it on the network. Choose <b>Allow</b> (private networks). Without that, your phone cannot reach it.</p>
+
+    <h2>Keyboard shortcuts (on a computer)</h2>
+    <p>Arrow keys move, <kbd>Enter</kbd> is OK, <kbd>Backspace</kbd> is Back, <kbd>Esc</kbd> is Exit, <kbd>+</kbd>/<kbd>-</kbd> change volume, <kbd>Page Up</kbd>/<kbd>Page Down</kbd> change channel, <kbd>M</kbd> mutes, <kbd>0</kbd>–<kbd>9</kbd> type channel numbers.</p>
+
+    <p style="margin-top: 32px; color: var(--muted); font-size: 13px;">Technical details, source code and the full key table are in the project's README on GitHub.</p>
+  </main>
+</body>
+</html>
