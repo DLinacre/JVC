@@ -19,7 +19,41 @@
   const HOLD_REPEAT_MS = 170;
 
   // ---------- helpers ----------
+  // Inside the Android app there is no HTTP bridge: window.JVCNative answers the same API in-process.
+  const native = window.JVCNative || null;
+  const nativePending = new Map();
+  let nativeSeq = 0;
+  window.__nativeReply = (id, status, text) => {
+    const p = nativePending.get(id);
+    if (!p) return;
+    nativePending.delete(id);
+    let data = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      /* no body */
+    }
+    if (status >= 400 || (data && data.ok === false)) {
+      const err = new Error((data && data.error) || `HTTP ${status}`);
+      err.data = data;
+      p.reject(err);
+    } else p.resolve(data);
+  };
+  function nativeApi(path, method, body) {
+    return new Promise((resolve, reject) => {
+      const id = ++nativeSeq;
+      nativePending.set(id, { resolve, reject });
+      try {
+        native.request(id, method, path, body ? JSON.stringify(body) : '');
+      } catch (e) {
+        nativePending.delete(id);
+        reject(e);
+      }
+    });
+  }
+
   async function api(path, { method = 'GET', body } = {}) {
+    if (native) return nativeApi(path, method, body);
     const res = await fetch(path, {
       method,
       headers: body ? { 'Content-Type': 'application/json' } : undefined,
@@ -187,10 +221,10 @@
     }
     if (!s.ir.configured) {
       ir.dataset.state = a.ir === 'searching' ? 'searching' : 'unset';
-      $('#irDetail').textContent = a.ir === 'searching' ? 'looking for blaster…' : 'none (optional)';
+      $('#irDetail').textContent = a.ir === 'searching' ? 'looking for blaster…' : native ? 'not on this phone' : 'none (optional)';
     } else {
       ir.dataset.state = s.ir.reachable ? 'ok' : 'down';
-      $('#irDetail').textContent = `${s.ir.driver}${s.ir.host ? ` · ${s.ir.host}` : ''}${s.ir.reachable ? '' : ' · offline'}`;
+      $('#irDetail').textContent = s.ir.driver === 'phone' ? 'this phone' : `${s.ir.driver}${s.ir.host ? ` · ${s.ir.host}` : ''}${s.ir.reachable ? '' : ' · offline'}`;
     }
     const friendly = {
       configured: s.wifi.configured ? `Connected to ${s.wifi.name || s.wifi.host} over WiFi.` : '',
@@ -200,7 +234,7 @@
       'not-found': 'No TV found yet. Switch it on (not standby) and make sure it is on the same WiFi. It is checked again every minute.',
       off: 'Automatic finding is switched off. Enter the TV address under Advanced.',
     };
-    const irNote = s.ir.configured ? ` Infrared blaster: ${s.ir.host || s.ir.driver}.` : '';
+    const irNote = s.ir.configured ? ` Infrared blaster: ${s.ir.driver === 'phone' ? 'this phone' : s.ir.host || s.ir.driver}.` : '';
     $('#autoSetupState').textContent = (friendly[a.tv] || a.message || '') + irNote;
   }
 
@@ -244,15 +278,26 @@
   function fillSettings() {
     const c = state.config;
     if (!c) return;
+    if (native) {
+      const fs = $('#irFieldset');
+      if (native.hasIr()) {
+        fs.innerHTML = '<legend>Infrared</legend><p class="hint">This phone has an infrared blaster: it is used automatically when the TV does not answer over WiFi (and for power-on from standby). Point the top edge of the phone at the TV.</p><button type="button" class="btn ghost" id="testIr">Test infrared (mutes twice)</button>';
+        fs.querySelector('#testIr').addEventListener('click', () => testTransport('ir'));
+      } else {
+        fs.innerHTML = '<legend>Infrared</legend><p class="hint">This phone has no infrared blaster, so only WiFi control is available.</p>';
+      }
+    }
     $$('input[name="transport"]').forEach((r) => (r.checked = r.value === c.transport));
     $('#autoSetup').checked = c.autoSetup !== false;
     $('#tvHost').value = c.tv.host || '';
     $('#tvMethod').value = c.tv.method || 'auto';
     $('#tvPort').value = c.tv.dialPort || 56789;
     $('#tvMac').value = c.tv.mac || '';
-    $('#irDriver').value = c.ir.driver || '';
-    $('#irHost').value = c.ir.host || '';
-    $('#irHostRow').hidden = !c.ir.driver || c.ir.driver === 'lirc';
+    if (!native) {
+      $('#irDriver').value = c.ir.driver || '';
+      $('#irHost').value = c.ir.host || '';
+      $('#irHostRow').hidden = !c.ir.driver || c.ir.driver === 'lirc';
+    }
   }
   function openSettings(advanced = false) {
     fillSettings();
@@ -285,6 +330,14 @@
   let qrLoaded = false;
   async function fillQr() {
     if (qrLoaded) return;
+    if (native) {
+      // Nothing to scan: each phone runs its own copy. Point people at the download page instead.
+      $('#connectFieldset').querySelector('legend').textContent = 'Share this app';
+      $('#connectFieldset').querySelector('.qr-row').innerHTML =
+        '<p class="hint">Other phones can get it from <a href="https://jvc-tv-remote-six.vercel.app" target="_blank" rel="noopener">jvc-tv-remote-six.vercel.app</a> (Android app, or the computer version for iPhones).</p>';
+      qrLoaded = true;
+      return;
+    }
     try {
       const info = await api('/api/info');
       const pageUrl = `${location.protocol}//${location.host}`;
@@ -313,7 +366,9 @@
         name: state.config?.tv?.name || '',
         udn: state.config?.tv?.udn || '',
       },
-      ir: { driver: $('#irDriver').value, host: $('#irHost').value.trim(), lircRemote: state.config?.ir?.lircRemote || 'vestel_rc5' },
+      ir: native
+        ? { driver: 'phone', host: '', lircRemote: 'vestel_rc5' }
+        : { driver: $('#irDriver').value, host: $('#irHost').value.trim(), lircRemote: state.config?.ir?.lircRemote || 'vestel_rc5' },
     };
   }
 
@@ -409,7 +464,7 @@
   const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
   function showInstallBar() {
-    if (isStandalone() || localStorage.getItem('installDismissed')) return;
+    if (native || isStandalone() || localStorage.getItem('installDismissed')) return;
     const bar = $('#installBar');
     if (deferredInstall) {
       $('#installText').textContent = 'Install this remote as an app on your home screen.';
@@ -511,7 +566,7 @@
     } catch (e) {
       toast(`Cannot reach the bridge: ${e.message}`, 'error');
     }
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    if (!native && 'serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
     }
   }

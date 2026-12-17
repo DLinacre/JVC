@@ -70,8 +70,50 @@ jobs:
           name: ${{ matrix.name }}
           path: dist/${{ matrix.name }}.zip
 
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Use a private signing key if the repository has one (optional)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+          fi
+      - name: Build signed APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APP_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          ref="${GITHUB_REF_NAME}"
+          case "$ref" in v*) APP_VERSION_NAME="${ref#v}" ;; *) APP_VERSION_NAME="0.0.${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}" ;; esac
+          export APP_VERSION_NAME
+          gradle assembleRelease --no-daemon --stacktrace
+      - name: Collect
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/JVC-Remote-Android.apk
+          ls -la dist && sha256sum dist/JVC-Remote-Android.apk | tee dist/JVC-Remote-Android.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JVC-Remote-Android.apk
+          path: |
+            dist/JVC-Remote-Android.apk
+            dist/JVC-Remote-Android.apk.sha256
+
   release:
-    needs: build
+    needs: [build, android]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -79,10 +121,18 @@ jobs:
         with: { path: artifacts, merge-multiple: true }
       - uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*.zip
+          files: |
+            artifacts/*.zip
+            artifacts/*.apk
+            artifacts/*.sha256
           generate_release_notes: true
           body: |
-            ## How to use (no technical knowledge needed)
+            ## Android phone: the app
+            Download **`JVC-Remote-Android.apk`** below on the phone, open it, allow "install unknown apps" when asked.
+            It finds the TV over WiFi by itself; on phones with an infrared blaster (Xiaomi / POCO / Redmi / Huawei...) it
+            also uses that - including power-on from standby. No computer needed.
+
+            ## Computer version (iPhone users, or if you prefer a program that stays on)
             1. Download the file for your computer below and unzip it.
                - Windows → `JVC-Remote-Windows.exe.zip`
                - Mac with Apple chip (M1/M2/M3/M4) → `JVC-Remote-Mac-AppleSilicon.zip`
